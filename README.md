@@ -14,7 +14,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 | Datenbank | Supabase-Projekt **Language Learning App** (`qlqjomlidjcpwxqufuyh`, Frankfurt) |
 | Anmeldung | Link oder Code per E-Mail, nur freigeschaltete Adressen (`allowed_emails` / `is_allowed()`) |
 | KI | nur für Rückfragen: Claude Haiku über die Edge Function `wf-ask`, Antworten werden gespeichert und wiederverwendet |
-| Sprachen | Grundsprache Deutsch, Übersetzungen in `texte.csv` (bisher Deutsch und Englisch vollständig) |
+| Sprachen | App-Oberfläche Deutsch und Englisch (`texte.csv`); Inhalte bleiben in der Sprache der Quelle |
 | Status | erste Version, 31.12.2026 |
 
 ## So funktioniert es
@@ -83,4 +83,5 @@ Der Zustand jeder Quelle steht in `wf_sources` (`last_run_at`, `last_ok_at`, `la
 - Hosting vorerst GitHub Pages; ein späterer gemeinsamer Umzug aller Apps zu Cloudflare Pages nur auf eigenen Auftrag.
 - Großer zeitloser Vorrat plus frische Meldungen; KI nur für Rückfragen.
 - ISS-Karte zeigt Position und Link zum NASA-Livestream statt eingebettetem Video (keine verlässliche Videoadresse; mit Sebastian abgestimmt).
-- Quizfragen bleiben vorerst englisch (Open Trivia hat keine deutschen Fragen).
+- Sprachen: Nur die App wird übersetzt, vorerst Deutsch und Englisch. Inhalte werden nicht übersetzt, sie bleiben in der Sprache der Quelle (Absprache 31.12.2026).
+- Keine Kachel im Portal: Das Portal ist für die Firmen-Apps, der Wissens-Feed ist privat (Absprache 31.12.2026).
