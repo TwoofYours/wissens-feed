@@ -84,5 +84,6 @@ Der Zustand jeder Quelle steht in `wf_sources` (`last_run_at`, `last_ok_at`, `la
 - Großer zeitloser Vorrat plus frische Meldungen; KI nur für Rückfragen.
 - ISS-Karte zeigt Position und Link zum NASA-Livestream statt eingebettetem Video (keine verlässliche Videoadresse; mit Sebastian abgestimmt).
 - Rückfragen sollen mehr liefern als die Karte: deshalb Text der Quelle plus Websuche (Absprache 31.12.2026).
+- Quizfragen bekommen einmal beim Anlegen eine kurze Erklärung von Claude Haiku (mit Bild und Link aus Wikipedia, wo passend); sie erscheint nach dem Antworten, egal ob richtig oder falsch (Absprache 31.12.2026). Kosten: grob ein Zehntel Cent je Frage, einmalig.
 - Sprachen: Nur die App wird übersetzt, vorerst Deutsch und Englisch. Inhalte werden nicht übersetzt, sie bleiben in der Sprache der Quelle (Absprache 31.12.2026).
 - Keine Kachel im Portal: Das Portal ist für die Firmen-Apps, der Wissens-Feed ist privat (Absprache 31.12.2026). Der Link „‹ Portal“ oben links bleibt trotzdem, weil die Apps vielleicht später zusammenkommen.

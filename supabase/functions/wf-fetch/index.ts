@@ -3,7 +3,10 @@
 // Geschützt mit dem job_token aus app_config (Header x-job-token), nicht für die App gedacht.
 // Modi: {"mode":"run"} alle Quellen · {"mode":"run","only":["idw"]} einzelne Quellen
 //       {"mode":"probe","urls":[...]} prüft Adressen (Status, Anfang, gefundene Feed-Links)
-// Secrets: keine Pflicht. Optional NASA_API_KEY (sonst DEMO_KEY mit 30 Abrufen/Stunde).
+//       {"mode":"explain"} schreibt nur fehlende Quiz-Erklärungen
+// Nach jedem Lauf bekommen bis zu 12 Quizfragen ohne Erklärung eine kurze Erklärung von Claude Haiku
+// (extra.erklaerung) und, wo passend, Bild und Link eines Wikipedia-Artikels (extra.bild, extra.wiki_url).
+// Secrets: ANTHROPIC_API_KEY für die Quiz-Erklärungen. Optional NASA_API_KEY (sonst DEMO_KEY mit 30 Abrufen/Stunde).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { XMLParser } from "npm:fast-xml-parser@4.5.0";
 
@@ -171,6 +174,41 @@ async function gutenberg(s: Source): Promise<Card[]> {
   });
 }
 
+// ---------- Quiz-Erklärungen: einmal je Frage, mit Claude Haiku; Bild aus der deutschen Wikipedia ----------
+async function explainQuizzes(admin: any, max = 12) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return { erklaert: 0, fehler: "ANTHROPIC_API_KEY fehlt" };
+  const { data: qs } = await admin.from("wf_cards").select("id,title,extra,fach").eq("card_type", "quiz").is("extra->erklaerung", null).order("id").limit(max);
+  let n = 0;
+  for (const q of qs ?? []) {
+    try {
+      const ar = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: Deno.env.get("WF_QUIZ_MODEL") || "claude-haiku-5-5", max_tokens: 600,
+          system: `Du schreibst kurze Erklärungen zu Quizfragen für eine Lern-App. Antworte nur mit JSON ohne Codeblock:
+{"erklaerung": "...", "wiki_titel": "..."}
+erklaerung: auf Deutsch, 2 bis 4 Sätze. Erkläre, warum die richtige Antwort stimmt, und gib eine interessante Zusatzinfo (bei Wörtern die Herkunft, bei Ländern/Dingen wie sie aussehen oder wo sie liegen, bei Ereignissen der Zusammenhang). Ist die angegebene richtige Antwort falsch oder umstritten, sag das offen.
+wiki_titel: der genaue Titel des deutschen Wikipedia-Artikels, der die Antwort am besten zeigt (z. B. "Flagge Nepals"), oder null, wenn keiner passt.`,
+          messages: [{ role: "user", content: `Frage: ${q.title}\nAntworten: ${(q.extra?.antworten ?? []).join(" | ")}\nRichtig: ${q.extra?.richtig}\nThema: ${q.fach}` }],
+        }),
+      });
+      const ad = await ar.json(); if (!ar.ok) throw new Error(ad?.error?.message ?? ar.status);
+      const txt = (ad.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("").trim();
+      const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+      const extra: Record<string, unknown> = { ...(q.extra ?? {}), erklaerung: clean(j.erklaerung, 900) };
+      if (j.wiki_titel) {
+        try {
+          const p = await get(`https://de.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(j.wiki_titel).replace(/ /g, "_"))}`, true, 8000);
+          if (p.type === "standard") { extra.wiki_url = p.content_urls?.desktop?.page ?? null; extra.wiki_titel = p.titles?.normalized ?? p.title; extra.bild = p.thumbnail?.source ?? null; }
+        } catch (_) { /* ohne Bild */ }
+      }
+      await admin.from("wf_cards").update({ extra }).eq("id", q.id); n++;
+    } catch (e) { console.log("Erklärung fehlgeschlagen", q.id, String(e)); }
+  }
+  return { erklaert: n };
+}
+
 const HANDLER: Record<string, (s: Source) => Promise<Card[]>> = {
   rss, wiki_onthisday: wikiOnThisDay, wiki_featured: wikiFeatured, apod, met, trivia, gutenberg,
 };
@@ -193,6 +231,7 @@ Deno.serve(async (req) => {
   if (!tok?.value || req.headers.get("x-job-token") !== tok.value) return json({ error: "nicht erlaubt" }, 403);
   const body = await req.json().catch(() => ({}));
   if (body.mode === "probe") return json(await probe(arr(body.urls)));
+  if (body.mode === "explain") return json(await explainQuizzes(admin, Number(body.max) || 12));
 
   let q = admin.from("wf_sources").select("*").eq("enabled", true);
   if (Array.isArray(body.only) && body.only.length) q = q.in("id", body.only);
@@ -218,5 +257,6 @@ Deno.serve(async (req) => {
       return { id: s.id, fehler: String(e) };
     }
   }));
-  return json({ ok: true, results });
+  const quiz = await explainQuizzes(admin);
+  return json({ ok: true, results, quiz });
 });

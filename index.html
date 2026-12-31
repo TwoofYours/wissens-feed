@@ -39,12 +39,13 @@ main{max-width:720px;margin:0 auto;padding:0 12px calc(32px + env(safe-area-inse
 .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .chips{display:flex;gap:8px;padding:6px 4px 12px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.fchips{position:sticky;top:var(--hh,61px);z-index:4;background:var(--bg);margin:0 -12px;padding:8px 16px 10px}
 .chip{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
 .chip.on{border-color:var(--y);background:var(--y);color:#fff}
 .feed{display:flex;flex-direction:column;gap:14px}
 article.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;animation:fade .3s var(--ease)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.pic{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--sunk)}
+.pic{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center 22%;display:block;background:var(--sunk)}
 .pic.art{aspect-ratio:4/3;object-fit:contain;background:light-dark(#efe9dc,#2b2925)}
 .body{padding:14px 16px 6px}
 .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
@@ -73,6 +74,10 @@ article.quiz .tag{background:#3d74d9;color:#fff}
 .answers button.falsch{background:#6b2620;border-color:#c0574c}
 .answers button:disabled{cursor:default}
 .qres{margin:10px 0 0;font-size:14px;color:#c9d4e8}
+.qinfo{margin-top:12px;padding:12px;border-radius:12px;background:#263652;display:flex;flex-direction:column;gap:8px}
+.qinfo img{max-width:100%;max-height:200px;object-fit:contain;align-self:center;border-radius:6px;background:#fff}
+.qinfo p{margin:0;font-size:15px;color:#ecebe6}
+.qinfo a{color:#9cc0ff;font-size:14px;font-weight:500;text-decoration:none}
 /* ISS */
 .iss{position:relative;aspect-ratio:16/9;background:#141413;color:#a3a29b;display:grid;place-items:center;text-align:center;padding:16px}
 .iss .live{position:absolute;top:10px;left:10px;background:#b3261e;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
@@ -268,6 +273,16 @@ function cardHtml(c) {
     ${acts(c)}
   </article>`;
 }
+// Erklärung nach dem Antworten (richtig oder falsch), mit Bild und Link aus Wikipedia, wenn vorhanden
+function quizInfo(c) {
+  const x = c.extra || {};
+  if (!x.erklaerung) return "";
+  return `<div class="qinfo">
+    ${x.bild ? `<img src="${esc(x.bild)}" alt="${esc(x.wiki_titel || "")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+    <p>${esc(x.erklaerung)}</p>
+    ${x.wiki_url ? `<a href="${esc(x.wiki_url)}" target="_blank" rel="noopener">${esc(x.wiki_titel || "Wikipedia")} · Wikipedia ›</a>` : ""}
+  </div>`;
+}
 function quizHtml(c) {
   const u = S.uc[c.id] || {}, a = u.quiz_answer, right = c.extra?.richtig;
   const answers = (c.extra?.antworten || []).map((x) => {
@@ -278,7 +293,7 @@ function quizHtml(c) {
     <div class="meta"><span class="tag">${esc(t("Quiz"))}</span><span>Open Trivia · ${esc(t(c.fach))}</span></div>
     <h2 translate="no">${esc(c.title)}</h2>
     <div class="answers">${answers}</div>
-    ${a ? `<p class="qres">${esc(a === right ? t("Richtig!") : t("Leider falsch. Richtig ist: {a}", { a: right }))}</p>` : ""}
+    ${a ? `<p class="qres">${esc(a === right ? t("Richtig!") : t("Leider falsch. Richtig ist: {a}", { a: right }))}</p>${quizInfo(c)}` : ""}
     <div class="acts" style="padding:6px 0 0">
       <button type="button" class="ib like ${u.liked ? "on" : ""}" data-act="like" aria-label="${esc(t("Gefällt mir"))}" style="color:#c9d4e8">${u.liked ? ICON.likeOn : ICON.like}</button>
       <button type="button" class="ib ${u.saved ? "on" : ""}" data-act="save" aria-label="${esc(t("Merken"))}" style="color:#c9d4e8">${u.saved ? ICON.saveOn : ICON.save}</button>
@@ -374,7 +389,7 @@ function topHtml() {
 }
 function renderFeed() {
   const main = $("#main");
-  main.innerHTML = topHtml() + `<div class="chips">${FAECHER.map((f) => `<button type="button" class="chip ${S.fach === f ? "on" : ""}" data-fach="${esc(f)}">${esc(t(f))}</button>`).join("")}</div>
+  main.innerHTML = topHtml() + `<div class="chips fchips">${FAECHER.map((f) => `<button type="button" class="chip ${S.fach === f ? "on" : ""}" data-fach="${esc(f)}">${esc(t(f))}</button>`).join("")}</div>
     <div class="feed" id="feed"><div id="tail"></div></div>`;
   clearInterval(issTimer); issTimer = null;
   if (S.cards.length) appendCards(0);
@@ -480,6 +495,7 @@ async function renderDetail(id) {
     <div class="meta"><span class="tag tag-${esc(c.card_type)}">${esc(tagLabel(c))}</span><span>${source(c)}</span></div>
     <h1 ${c.card_type === "quiz" ? 'translate="no"' : ""}>${esc(c.title)}</h1>
     ${c.card_type === "quiz" && c.extra?.richtig ? `<p>${esc(t("Richtige Antwort:"))} <b translate="no">${esc(c.extra.richtig)}</b></p>` : ""}
+    ${c.card_type === "quiz" && c.extra?.erklaerung ? `${c.extra.bild ? `<img class="pic" style="object-fit:contain;background:#fff;max-height:240px" src="${esc(c.extra.bild)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<p>${esc(c.extra.erklaerung)}</p>${c.extra.wiki_url ? `<a class="btn" href="${esc(c.extra.wiki_url)}" target="_blank" rel="noopener">${esc(c.extra.wiki_titel || "Wikipedia")} · Wikipedia ›</a>` : ""}` : ""}
     ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
     ${c.external_url && !c.external_url.includes("opentdb.com/#") ? `<a class="btn" href="${esc(c.external_url.replace(/#an-diesem-tag.*$/, ""))}" target="_blank" rel="noopener">${esc(t("Ganzen Artikel lesen"))} ›</a>` : ""}
     <div class="dates">${[urs && (c.event_date ? t("Ereignis {d}", { d: urs }) : t("Veröffentlicht {d}", { d: urs })), t("im Feed seit {d}", { d: fmt(c.created_at) }), u.first_shown_at && t("dir gezeigt {d}", { d: fmt(u.first_shown_at) })].filter(Boolean).map(esc).join(" · ")}
