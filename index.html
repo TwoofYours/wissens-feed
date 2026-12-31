@@ -97,6 +97,7 @@ input:focus{border-color:var(--y);box-shadow:0 0 0 3px var(--ysoft)}
 .sbtn{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
 /* Detail mit Rückfragen */
 .detail{padding:12px 4px 120px;display:flex;flex-direction:column;gap:12px}
+.dbar{position:sticky;top:var(--hh,61px);z-index:4;display:flex;align-items:center;background:var(--bg);margin:-12px -16px 0;padding:4px 16px;border-bottom:1px solid var(--line)}
 .detail h1{margin:0;font-size:22px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
 .detail p{margin:0;color:var(--ink2);font-size:16px}
 .detail .pic{border-radius:14px}
@@ -175,6 +176,10 @@ const ICON = {
   save: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
   saveOn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
 };
+
+// Höhe der Kopfzeile merken, damit die Leiste der Detailseite direkt darunter stehen bleibt
+const setHH = () => document.documentElement.style.setProperty("--hh", $("header").offsetHeight + "px");
+setHH(); addEventListener("resize", setHH);
 
 // ---------- Zustand ----------
 const S = {
@@ -469,7 +474,7 @@ async function renderDetail(id) {
   const u = S.uc[c.id] || {};
   const urs = c.event_date ? fmt(c.event_date) : fmt(c.published_at);
   main.innerHTML = `<div class="detail" data-id="${c.id}">
-    <div style="display:flex;align-items:center"><a href="#" class="back" data-act="close">‹ ${esc(t(S.view === "saved" ? "Gemerkt" : "Feed"))}</a>
+    <div class="dbar"><a href="#" class="back" data-act="close">‹ ${esc(t(S.view === "saved" ? "Gemerkt" : "Feed"))}</a>
       <div style="margin-left:auto;display:flex">${acts(c, false).replace('<div class="acts">', "").replace(/<a class="src"[\s\S]*<\/a>/, "").replace(/<\/div>\s*$/, "")}</div></div>
     ${c.image_url ? `<img class="pic ${c.card_type === "kunst" ? "art" : ""}" src="${esc(c.image_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
     <div class="meta"><span class="tag tag-${esc(c.card_type)}">${esc(tagLabel(c))}</span><span>${source(c)}</span></div>

@@ -1,6 +1,6 @@
 // Offline-Speicher: App-Dateien immer zuerst aus dem Netz (am Zwischenspeicher vorbei), ohne Netz aus dem Speicher.
 // Bei jeder Änderung an einer App-Datei die Version erhöhen.
-const C = 'wissens-feed-v1';
+const C = 'wissens-feed-v2';
 const APP = ['./', 'index.html', 'i18n.js', 'texte.js', 'lib-supabase.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(APP.map(u => new Request(u, {cache: 'no-cache'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
