@@ -1,0 +1,222 @@
+// Edge Function "wf-fetch": holt neue Wissenskarten aus allen aktiven Quellen (Tabelle wf_sources)
+// und schreibt sie in wf_cards. Läuft alle 3 Stunden per pg_cron (public.run_wf_fetch).
+// Geschützt mit dem job_token aus app_config (Header x-job-token), nicht für die App gedacht.
+// Modi: {"mode":"run"} alle Quellen · {"mode":"run","only":["idw"]} einzelne Quellen
+//       {"mode":"probe","urls":[...]} prüft Adressen (Status, Anfang, gefundene Feed-Links)
+// Secrets: keine Pflicht. Optional NASA_API_KEY (sonst DEMO_KEY mit 30 Abrufen/Stunde).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { XMLParser } from "npm:fast-xml-parser@4.5.0";
+
+const UA = "WissensFeed/1.0 (private Lern-App; https://github.com/TwoofYours/wissens-feed)";
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+
+type Source = {
+  id: string; name: string; kind: string; url: string | null; fach: string; card_type: string;
+  lang: string; license: string | null; evergreen: boolean; per_run: number;
+};
+type Card = {
+  source_id: string; external_url: string; card_type: string; fach: string; lang: string; title: string;
+  summary?: string | null; image_url?: string | null; extra?: Record<string, unknown>; license?: string | null;
+  attribution?: string | null; published_at?: string | null; event_date?: string | null; evergreen?: boolean;
+};
+
+async function get(url: string, asJson = false, ms = 15000) {
+  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: asJson ? "application/json" : "*/*" }, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`${r.status} bei ${url.slice(0, 120)}`);
+  return asJson ? r.json() : r.text();
+}
+
+// HTML-Reste aus Anrisstexten entfernen und kürzen
+const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+function clean(s: unknown, max = 420): string {
+  let t = String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ");
+  t = t.replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1))) : (ENT[e.toLowerCase()] ?? m));
+  t = t.replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max).replace(/\s\S*$/, "") + " …" : t;
+}
+const text = (v: any): string => v == null ? "" : typeof v === "object" ? String(v["#text"] ?? v["@_href"] ?? "") : String(v);
+const arr = <T,>(v: T | T[] | undefined): T[] => v == null ? [] : Array.isArray(v) ? v : [v];
+const iso = (v: unknown) => { const d = new Date(String(v ?? "")); return isNaN(+d) ? null : d.toISOString(); };
+const pad = (n: number) => String(n).padStart(2, "0");
+const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const base = (s: Source) => ({ source_id: s.id, card_type: s.card_type, fach: s.fach, lang: s.lang, license: s.license, evergreen: s.evergreen });
+
+// ---------- RSS und Atom ----------
+const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", textNodeName: "#text", cdataPropName: "#text", processEntities: true });
+async function rss(s: Source): Promise<Card[]> {
+  const doc = xml.parse(await get(s.url!));
+  const items: any[] = arr(doc?.rss?.channel?.item ?? doc?.feed?.entry ?? doc?.["rdf:RDF"]?.item);
+  const cards: Card[] = [];
+  for (const it of items.slice(0, s.per_run * 2)) {
+    let link = "";
+    if (Array.isArray(it.link)) link = text(it.link.find((l: any) => !l["@_rel"] || l["@_rel"] === "alternate") ?? it.link[0]);
+    else link = text(it.link) || text(it.guid);
+    const title = clean(text(it.title), 200);
+    if (!link.startsWith("http") || !title) continue;
+    const body = text(it.description) || text(it["media:description"]) || text(it.summary) || text(it["content:encoded"]) || text(it.content);
+    const img = it.enclosure?.["@_type"]?.startsWith?.("image") ? it.enclosure["@_url"] :
+      arr(it["media:content"])[0]?.["@_url"] ?? arr(it["media:thumbnail"])[0]?.["@_url"] ??
+      it["media:group"]?.["media:thumbnail"]?.["@_url"] ??
+      (String(it["content:encoded"] ?? body).match(/<img[^>]+src=["']([^"']+)/i)?.[1] ?? null);
+    cards.push({ ...base(s), external_url: link.trim(), title, summary: clean(body) || null, image_url: img || null,
+      attribution: s.name, published_at: iso(it.pubDate ?? it.published ?? it.updated ?? it["dc:date"]) });
+    if (cards.length >= s.per_run) break;
+  }
+  return cards;
+}
+
+// ---------- Wikipedia: „An diesem Tag“ (heute und die nächsten 3 Tage) ----------
+async function wikiOnThisDay(s: Source): Promise<Card[]> {
+  const cards: Card[] = [];
+  for (let k = 0; k < 4; k++) {
+    const d = new Date(Date.now() + k * 86400000);
+    const mm = pad(d.getUTCMonth() + 1), dd = pad(d.getUTCDate());
+    const data = await get(`https://api.wikimedia.org/feed/v1/wikipedia/${s.lang}/onthisday/selected/${mm}/${dd}`, true);
+    for (const ev of arr<any>(data.selected).slice(0, s.per_run)) {
+      const p = ev.pages?.[0]; const y = Number(ev.year);
+      if (!p || !(y >= 1)) continue;
+      const page = p.content_urls?.desktop?.page; if (!page) continue;
+      cards.push({ ...base(s), external_url: `${page}#an-diesem-tag-${y}-${mm}-${dd}`,
+        title: clean(ev.text, 220), summary: clean(p.extract) || null, image_url: p.thumbnail?.source ?? null,
+        attribution: "Wikipedia, CC BY-SA 4.0", event_date: `${String(y).padStart(4, "0")}-${mm}-${dd}`,
+        extra: { jahr: y, artikel: p.titles?.normalized ?? p.title } });
+    }
+  }
+  return cards;
+}
+
+// ---------- Wikipedia: exzellente Artikel als Vorrat (zufälliger Ausschnitt der Kategorie, dann Kurzfassung) ----------
+async function wikiFeatured(s: Source): Promise<Card[]> {
+  const abc = "ABCDEFGHIJKLMNOPRSTUVWZ"; const start = abc[Math.floor(Math.random() * abc.length)];
+  const list = await get(`https://${s.lang}.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=${encodeURIComponent("Kategorie:Wikipedia:Exzellent")}&cmnamespace=0&cmlimit=200&cmstartsortkeyprefix=${start}&format=json`, true);
+  const titles = shuffle(arr<any>(list?.query?.categorymembers).map((m) => m.title)).slice(0, s.per_run);
+  const cards: Card[] = [];
+  for (const t of titles) {
+    try {
+      const p = await get(`https://${s.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, "_"))}`, true);
+      const page = p.content_urls?.desktop?.page;
+      if (page && p.extract && p.type === "standard") cards.push({ ...base(s), external_url: page, title: p.titles?.normalized ?? p.title,
+        summary: clean(p.extract), image_url: p.thumbnail?.source ?? null, attribution: "Wikipedia, CC BY-SA 4.0",
+        extra: { art: "Exzellenter Artikel", beschreibung: p.description ?? null } });
+    } catch (_) { /* weiter */ }
+  }
+  return cards;
+}
+
+// ---------- NASA: Astronomiebild des Tages (zufällige Tage, Vorrat) ----------
+async function apod(s: Source): Promise<Card[]> {
+  const key = Deno.env.get("NASA_API_KEY") || "DEMO_KEY";
+  const list = await get(`https://api.nasa.gov/planetary/apod?api_key=${key}&count=${s.per_run}&thumbs=true`, true);
+  return arr<any>(list).filter((a) => a.title && a.date).map((a) => {
+    const [y, m, d] = a.date.split("-");
+    return { ...base(s), external_url: `https://apod.nasa.gov/apod/ap${y.slice(2)}${m}${d}.html`, title: clean(a.title, 200),
+      summary: clean(a.explanation), image_url: a.media_type === "image" ? a.url : (a.thumbnail_url ?? null),
+      attribution: a.copyright ? `© ${clean(a.copyright, 80)}` : "NASA (gemeinfrei)", published_at: iso(a.date),
+      license: a.copyright ? "Bild mit Urheberrecht – nur anzeigen mit Link" : "gemeinfrei",
+      extra: { medium: a.media_type, video: a.media_type === "video" ? a.url : undefined } } as Card;
+  });
+}
+
+// ---------- Met Museum: Kunstwerke (nur gemeinfreie, mit Bild) ----------
+async function met(s: Source): Promise<Card[]> {
+  // Seit 01.10.2026 gilt die Suche v1.1 (seitenweise, höchstens 500 je Abruf); Objekte weiter unter v1/objects
+  const themen = ["landscape", "portrait", "flowers", "horse", "ship", "egypt", "armor", "bird", "city", "sea", "map", "mask", "tea", "music"];
+  const q = themen[Math.floor(Math.random() * themen.length)];
+  const r = await get(`https://collectionapi.metmuseum.org/public/collection/v1.1/search?q=${q}&hasImages=true&limit=200&offset=${Math.floor(Math.random() * 4) * 200}`, true, 20000);
+  const ids: number[] = arr<any>(r.objectIDs ?? r.results ?? r.data).map((x) => typeof x === "number" ? x : (x.objectID ?? x.id)).filter(Boolean);
+  const cards: Card[] = [];
+  for (const id of shuffle([...ids]).slice(0, s.per_run * 3)) {
+    try {
+      const o = await get(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`, true);
+      if (!o.isPublicDomain || !o.primaryImageSmall) continue;
+      const wer = [o.artistDisplayName, o.objectDate].filter(Boolean).join(", ");
+      cards.push({ ...base(s), external_url: o.objectURL || `https://www.metmuseum.org/art/collection/search/${id}`,
+        title: clean(o.title, 200), summary: [wer, o.medium, o.department].filter(Boolean).join(" · ") || null,
+        image_url: o.primaryImageSmall, attribution: "The Metropolitan Museum of Art, CC0",
+        extra: { kuenstler: o.artistDisplayName || null, datum: o.objectDate || null, kultur: o.culture || null } });
+      if (cards.length >= s.per_run) break;
+    } catch (_) { /* weiter */ }
+  }
+  return cards;
+}
+
+// ---------- Open Trivia: Quizfragen (Allgemeinwissen, Wissenschaft, Erdkunde, Geschichte) ----------
+async function trivia(s: Source): Promise<Card[]> {
+  const kat: Record<number, string> = { 9: "Allgemeinwissen", 17: "Wissenschaft", 22: "Erdkunde", 23: "Geschichte" };
+  const cards: Card[] = [];
+  for (const c of Object.keys(kat).map(Number)) {
+    const r = await get(`https://opentdb.com/api.php?amount=${Math.max(2, Math.ceil(s.per_run / 4))}&category=${c}&type=multiple&encode=url3986`, true);
+    for (const q of arr<any>(r.results)) {
+      const frage = decodeURIComponent(q.question), richtig = decodeURIComponent(q.correct_answer);
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(frage)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+      cards.push({ ...base(s), fach: kat[c], external_url: `https://opentdb.com/#q-${hash}`, title: frage,
+        summary: null, attribution: "Open Trivia Database, CC BY-SA 4.0",
+        extra: { antworten: shuffle([richtig, ...q.incorrect_answers.map(decodeURIComponent)]), richtig, schwierigkeit: q.difficulty } });
+    }
+    await new Promise((res) => setTimeout(res, 5200)); // Open Trivia erlaubt 1 Abruf alle 5 Sekunden
+  }
+  return cards;
+}
+
+// ---------- Project Gutenberg über Gutendex: deutsche Klassiker ----------
+async function gutenberg(s: Source): Promise<Card[]> {
+  const page = 1 + Math.floor(Math.random() * 40);
+  const r = await get(`https://gutendex.com/books/?languages=${s.lang}&copyright=false&page=${page}`, true, 45000);
+  return shuffle(arr<any>(r.results)).slice(0, s.per_run).map((b) => {
+    const autor = b.authors?.[0];
+    return { ...base(s), external_url: `https://www.gutenberg.org/ebooks/${b.id}`, title: clean(b.title, 200),
+      summary: clean(b.summaries?.[0] ?? (autor ? `${autor.name}${autor.birth_year ? ` (${autor.birth_year}–${autor.death_year ?? ""})` : ""}` : "")) || null,
+      image_url: b.formats?.["image/jpeg"] ?? null, attribution: "Project Gutenberg (gemeinfrei)",
+      extra: { autor: autor?.name ?? null, geboren: autor?.birth_year ?? null, gestorben: autor?.death_year ?? null } } as Card;
+  });
+}
+
+const HANDLER: Record<string, (s: Source) => Promise<Card[]>> = {
+  rss, wiki_onthisday: wikiOnThisDay, wiki_featured: wikiFeatured, apod, met, trivia, gutenberg,
+};
+
+// ---------- Probe: Adressen prüfen und Feed-Links auf Seiten finden ----------
+async function probe(urls: string[]) {
+  return Promise.all(urls.slice(0, 20).map(async (u) => {
+    try {
+      const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000), redirect: "follow" });
+      const t = await r.text();
+      const feeds = [...new Set([...t.matchAll(/href=["']([^"']*(?:rss|feed|atom|\.xml)[^"']*)["']/gi)].map((m) => new URL(m[1], r.url).href))].slice(0, 15);
+      return { url: u, status: r.status, final: r.url, type: r.headers.get("content-type"), start: t.slice(0, 400), feeds };
+    } catch (e) { return { url: u, error: String(e) }; }
+  }));
+}
+
+Deno.serve(async (req) => {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: tok } = await admin.from("app_config").select("value").eq("key", "job_token").single();
+  if (!tok?.value || req.headers.get("x-job-token") !== tok.value) return json({ error: "nicht erlaubt" }, 403);
+  const body = await req.json().catch(() => ({}));
+  if (body.mode === "probe") return json(await probe(arr(body.urls)));
+
+  let q = admin.from("wf_sources").select("*").eq("enabled", true);
+  if (Array.isArray(body.only) && body.only.length) q = q.in("id", body.only);
+  const { data: sources, error } = await q;
+  if (error) return json({ error: error.message }, 500);
+
+  const results = await Promise.all((sources as Source[]).map(async (s) => {
+    const now = new Date().toISOString();
+    const h = HANDLER[s.kind];
+    if (!h) return { id: s.id, skipped: true };
+    try {
+      const cards = (await h(s)).filter((c) => c.external_url && c.title);
+      let neu = 0;
+      if (cards.length) {
+        const { data, error } = await admin.from("wf_cards").upsert(cards, { onConflict: "external_url", ignoreDuplicates: true }).select("id");
+        if (error) throw new Error(error.message);
+        neu = data?.length ?? 0;
+      }
+      await admin.from("wf_sources").update({ last_run_at: now, last_ok_at: now, last_error: null, last_count: neu }).eq("id", s.id);
+      return { id: s.id, gefunden: cards.length, neu };
+    } catch (e) {
+      await admin.from("wf_sources").update({ last_run_at: now, last_error: String(e).slice(0, 500) }).eq("id", s.id);
+      return { id: s.id, fehler: String(e) };
+    }
+  }));
+  return json({ ok: true, results });
+});

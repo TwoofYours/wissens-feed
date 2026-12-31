@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wissen">
+<title>Wissens-Feed</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#faf9f5,#262624);--card:light-dark(#ffffff,#30302e);--sunk:light-dark(#f0eee6,#1f1e1d);
+  --ink:light-dark(#1f1e1d,#ecebe6);--ink2:light-dark(#3d3d3a,#d6d5cf);--mute:light-dark(#73726c,#a3a29b);--line:light-dark(#e5e3da,#3d3d3a);
+  --y:light-dark(#2563c9,#6d9cf0);--yh:light-dark(#1d4fa3,#8fb3f5);--ysoft:light-dark(#e8effb,#263552);
+  --ok:light-dark(#2f7a46,#7fc796);--oks:light-dark(#e4f2e8,#22362a);--bad:light-dark(#b3261e,#f2958d);--bads:light-dark(#fbe6e4,#402826);
+  --warn:light-dark(#9a6b00,#e8c15a);--warns:light-dark(#fbf0d2,#3d3420);
+  --r:16px;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--y)}a:hover{color:var(--yh)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 6px}
+header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.back{font-size:15px;font-weight:500;text-decoration:none;min-height:44px;display:flex;align-items:center;white-space:nowrap}
+.offline{font-size:12px;font-weight:600;color:var(--warn);background:var(--warns);border-radius:999px;padding:3px 9px}
+.konto{margin-left:auto;display:flex;align-items:center}
+.ini{width:34px;height:34px;border-radius:50%;background:var(--y);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;border:0}
+main{max-width:720px;margin:0 auto;padding:0 12px calc(32px + env(safe-area-inset-bottom))}
+.head{display:flex;align-items:baseline;gap:14px;padding:14px 4px 6px}
+.head h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.tabs{display:flex;gap:2px;background:var(--sunk);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;border-radius:8px;padding:4px 12px;min-height:34px;font-size:14px;font-weight:500;color:var(--mute)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chips{display:flex;gap:8px;padding:6px 4px 12px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
+.chip.on{border-color:var(--y);background:var(--y);color:#fff}
+.feed{display:flex;flex-direction:column;gap:14px}
+article.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;animation:fade .3s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pic{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--sunk)}
+.pic.art{aspect-ratio:4/3;object-fit:contain;background:light-dark(#efe9dc,#2b2925)}
+.body{padding:14px 16px 6px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.tag{border-radius:6px;padding:2px 8px;font-weight:600;background:var(--ysoft);color:var(--yh)}
+.tag.tag-tag{background:light-dark(#f6ecdf,#3a2e20);color:light-dark(#8a4a12,#e0b07a)}
+.tag.tag-kunst{background:light-dark(#f1e8f7,#33263d);color:light-dark(#6a3a8c,#cfa6ea)}
+.tag.tag-wissen{background:light-dark(#e4f2e8,#22362a);color:light-dark(#2f7a46,#7fc796)}
+.tag.tag-buch{background:light-dark(#f3efe2,#36321f);color:light-dark(#6b5a20,#dccb84)}
+.card h2{margin:8px 0 4px;font-size:19px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.card p.sum{margin:0;color:var(--ink2);font-size:15px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.acts{display:flex;align-items:center;gap:2px;padding:4px 8px 8px}
+.ib{min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;border-radius:10px}
+.ib:hover{background:var(--sunk)}
+.ib.on{color:var(--y)}
+.ib.like.on{color:var(--bad)}
+.tb{min-height:44px;padding:0 10px;border:0;background:none;color:var(--mute);font-size:14px;border-radius:10px}
+.tb:hover{background:var(--sunk)}
+.src{margin-left:auto;min-height:44px;display:flex;align-items:center;padding:0 8px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+/* Quiz */
+article.quiz{background:#1f2b40;color:#ecebe6;border:0;padding:16px}
+article.quiz .meta{color:#c9d4e8}
+article.quiz .tag{background:#3d74d9;color:#fff}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.answers button{min-height:48px;border-radius:12px;border:1px solid #3d4d6b;background:#263652;color:#ecebe6;font-size:15px;padding:8px 10px;line-height:1.25}
+.answers button.richtig{background:#1f5f3a;border-color:#3fa266}
+.answers button.falsch{background:#6b2620;border-color:#c0574c}
+.answers button:disabled{cursor:default}
+.qres{margin:10px 0 0;font-size:14px;color:#c9d4e8}
+/* ISS */
+.iss{position:relative;aspect-ratio:16/9;background:#141413;color:#a3a29b;display:grid;place-items:center;text-align:center;padding:16px}
+.iss .live{position:absolute;top:10px;left:10px;background:#b3261e;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+.iss svg{width:100%;height:100%;position:absolute;inset:0}
+.dot{fill:#ff6b5a}
+.end{text-align:center;color:var(--mute);padding:28px 12px;font-size:15px}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite;margin:20px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* Gemerkt */
+.search{display:flex;gap:8px;padding:4px 4px 4px}
+input[type=search],input.in{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;background:var(--card);outline:none}
+input:focus{border-color:var(--y);box-shadow:0 0 0 3px var(--ysoft)}
+.row{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.row select{font:inherit;border:0;background:none;color:var(--ink);min-height:36px}
+.row label{display:flex;align-items:center;gap:6px;margin-left:auto;min-height:36px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.item img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:var(--sunk)}
+.item .t{font-weight:600;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
+.item .m{font-size:13px;color:var(--mute);margin-top:2px}
+.item .b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sbtn{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+/* Detail mit Rückfragen */
+.detail{padding:12px 4px 120px;display:flex;flex-direction:column;gap:12px}
+.detail h1{margin:0;font-size:22px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.detail p{margin:0;color:var(--ink2);font-size:16px}
+.detail .pic{border-radius:14px}
+.btn{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;background:var(--y);color:#fff;font-weight:500;text-decoration:none;border:0}
+a.btn:hover{color:#fff;filter:brightness(.95)}
+.dates{font-size:12px;color:var(--mute);line-height:1.6}
+.qa{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.qa .h{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.me,.ai{max-width:88%;padding:10px 14px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--y);color:#fff;border-radius:16px 16px 4px 16px}
+.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px}
+.ai.err{border-color:var(--bad);color:var(--bad)}
+.sugg{display:flex;gap:8px;flex-wrap:wrap}
+.ask{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.ask form{max-width:720px;margin:0 auto;display:flex;gap:8px}
+.ask button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--y);color:#fff;font-weight:500}
+.ask button:disabled{opacity:.6}
+/* Lernkarte und Konto */
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#sheet:empty{display:none}
+@media (min-width:600px){#sheet{align-items:center}}
+#sheet>div{background:var(--bg);border:1px solid var(--line);border-radius:18px;width:min(460px,100%);max-height:88vh;overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#sheet h2{margin:0 0 12px;font-size:18px}
+.flip{min-height:240px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:center;gap:10px;cursor:pointer;text-align:center}
+.flip .q{font-size:19px;font-weight:600;line-height:1.35}
+.flip .a{color:var(--ink2);font-size:15px;text-align:left}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:8px 0}
+.wide{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;margin-top:10px}
+.wide.pri{background:var(--y);color:#fff;border-color:var(--y)}
+.login{max-width:440px;margin:30px auto;padding:0 4px}
+.login .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:16px}
+.login h3{margin:0 0 6px}
+.muted{color:var(--mute)}.small{font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+@media (min-width:760px){.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.feed .end,.feed .spin{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="back" href="https://twoofyours.github.io/portal/">‹ Portal</a>
+  <span class="offline" id="offline" hidden>Offline</span>
+  <div class="konto"><button class="ini" id="me" hidden aria-label="Konto"></button></div>
+</div></header>
+<main id="main"></main>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="texte.js"></script>
+<script src="i18n.js"></script>
+<script src="lib-supabase.js"></script>
+<script>
+// ---------- Konfiguration (Supabase-Projekt „Language Learning App“, Frankfurt) ----------
+const SUPABASE_URL = "https://qlqjomlidjcpwxqufuyh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_W4Q1b1fixxsaS9NuoWKdSg_AJBvXs1d";
+const PAGE = 12;
+// Fächer: in der Datenbank deutsch, Anzeige übersetzt
+const FAECHER = [N_('Alles'), N_('Wissenschaft'), N_('Geschichte'), N_('Erdkunde'), N_('Kunst'), N_('Allgemeinwissen'), N_('Literatur')];
+const TYP = { neu: N_('Neu entdeckt'), tag: N_('An diesem Tag'), wissen: N_('Wissen'), kunst: N_('Kunstwerk'), quiz: N_('Quiz'), buch: N_('Klassiker') };
+function N_(s) { return s; }
+
+const t = window.I18N ? I18N.t : (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const loc = () => (window.I18N ? I18N.sprache : "de");
+const fmt = (d) => { if (!d) return ""; const x = new Date(d); return isNaN(+x) ? "" : x.toLocaleDateString(loc(), { day: "2-digit", month: "2-digit", year: "numeric" }); };
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 2600); }
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+const ICON = {
+  like: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  likeOn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  save: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+  saveOn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+};
+
+// ---------- Zustand ----------
+const S = {
+  user: null, allowed: null, view: "feed", fach: "Alles",
+  cards: [], ids: new Set(), loading: false, done: false,
+  uc: store.get("wf_uc", {}),          // pro Karte: { liked, saved, quiz_answer, first_shown_at }
+  saved: store.get("wf_saved", []),    // Gemerkt (für offline)
+  gq: "", gf: "Alle", gsort: "neu", gliked: false,
+  outbox: store.get("wf_outbox", []),  // Änderungen ohne Netz
+};
+const saveUc = () => store.set("wf_uc", S.uc);
+
+// ---------- Offline: Änderungen sammeln und später senden ----------
+function setOffline(off) { $("#offline").hidden = !off; if (!off) flush(); }
+addEventListener("online", () => setOffline(false));
+addEventListener("offline", () => setOffline(true));
+async function flush() {
+  if (!S.user || !navigator.onLine || !S.outbox.length) return;
+  const box = S.outbox.splice(0); store.set("wf_outbox", S.outbox);
+  for (const row of box) {
+    const { error } = await sb.from("wf_user_cards").upsert(row, { onConflict: "user_id,card_id" });
+    if (error) { S.outbox.push(row); }
+  }
+  store.set("wf_outbox", S.outbox);
+}
+async function writeUc(cardId, patch) {
+  S.uc[cardId] = { ...(S.uc[cardId] || {}), ...patch }; saveUc();
+  const row = { user_id: S.user.id, card_id: cardId, ...patch };
+  if (!navigator.onLine) { S.outbox.push(row); store.set("wf_outbox", S.outbox); return; }
+  const { error } = await sb.from("wf_user_cards").upsert(row, { onConflict: "user_id,card_id" });
+  if (error) { S.outbox.push(row); store.set("wf_outbox", S.outbox); }
+}
+
+// ---------- Gesehen markieren (Anzeigedatum), gesammelt alle 2 Sekunden ----------
+const seenQueue = new Set();
+const seenObs = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) {
+    const id = Number(e.target.dataset.id);
+    if (!S.uc[id]?.first_shown_at) { S.uc[id] = { ...(S.uc[id] || {}), first_shown_at: new Date().toISOString() }; seenQueue.add(id); }
+    seenObs.unobserve(e.target);
+  }
+}, { threshold: 0.6 });
+setInterval(async () => {
+  if (!seenQueue.size || !navigator.onLine || !S.user) return;
+  const ids = [...seenQueue]; seenQueue.clear(); saveUc();
+  const { error } = await sb.rpc("wf_mark_shown", { p_ids: ids });
+  if (error) ids.forEach((i) => seenQueue.add(i));
+}, 2000);
+
+// ---------- Karten zeichnen ----------
+function cardDate(c) {
+  if (c.card_type === "tag" && c.event_date) { const y = Number(c.event_date.slice(0, 4)); return fmt(c.event_date) || String(y); }
+  if (c.card_type === "kunst") return c.extra?.datum || "";
+  if (c.card_type === "buch") return c.extra?.autor || "";
+  if (c.card_type === "wissen" && !c.published_at) return "";
+  return fmt(c.published_at || c.created_at);
+}
+function tagLabel(c) {
+  if (c.card_type === "tag" && c.event_date) {
+    const years = new Date().getFullYear() - Number(c.event_date.slice(0, 4));
+    return years > 0 ? t("Heute vor {n} Jahren", { n: years }) : t("An diesem Tag");
+  }
+  if (c.card_type === "quiz") return t("Quiz");
+  return t(TYP[c.card_type] || "Wissen");
+}
+function source(c) { return esc(String(c.attribution || "").replace(/,? ?(CC BY-SA 4\.0|CC0|\(gemeinfrei\))$/, "")); }
+function acts(c, withAsk = true) {
+  const u = S.uc[c.id] || {};
+  return `<div class="acts">
+    <button type="button" class="ib like ${u.liked ? "on" : ""}" data-act="like" aria-label="${esc(t("Gefällt mir"))}" aria-pressed="${!!u.liked}">${u.liked ? ICON.likeOn : ICON.like}</button>
+    <button type="button" class="ib ${u.saved ? "on" : ""}" data-act="save" aria-label="${esc(t(u.saved ? "Gemerkt" : "Merken"))}" aria-pressed="${!!u.saved}">${u.saved ? ICON.saveOn : ICON.save}</button>
+    ${withAsk ? `<button type="button" class="tb" data-act="ask">${esc(t("Frage stellen"))}</button>` : ""}
+    ${c.external_url && !c.external_url.includes("opentdb.com/#") ? `<a class="src" href="${esc(c.external_url.replace(/#an-diesem-tag.*$/, ""))}" target="_blank" rel="noopener">${esc(t("Zur Quelle"))} ›</a>` : ""}
+  </div>`;
+}
+function cardHtml(c) {
+  if (c.card_type === "quiz") return quizHtml(c);
+  const img = c.image_url ? `<img class="pic ${c.card_type === "kunst" ? "art" : ""}" src="${esc(c.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  return `<article class="card" data-id="${c.id}">
+    ${img}
+    <div class="body" data-act="open" style="cursor:pointer">
+      <div class="meta"><span class="tag tag-${esc(c.card_type)}">${esc(tagLabel(c))}</span><span>${source(c)}${cardDate(c) ? " · " + esc(cardDate(c)) : ""}</span></div>
+      <h2>${esc(c.title)}</h2>
+      ${c.summary ? `<p class="sum">${esc(c.summary)}</p>` : ""}
+    </div>
+    ${acts(c)}
+  </article>`;
+}
+function quizHtml(c) {
+  const u = S.uc[c.id] || {}, a = u.quiz_answer, right = c.extra?.richtig;
+  const answers = (c.extra?.antworten || []).map((x) => {
+    const cls = a ? (x === right ? "richtig" : x === a ? "falsch" : "") : "";
+    return `<button type="button" data-act="quiz" data-v="${esc(x)}" class="${cls}" ${a ? "disabled" : ""} translate="no">${esc(x)}</button>`;
+  }).join("");
+  return `<article class="card quiz" data-id="${c.id}">
+    <div class="meta"><span class="tag">${esc(t("Quiz"))}</span><span>Open Trivia · ${esc(t(c.fach))}</span></div>
+    <h2 translate="no">${esc(c.title)}</h2>
+    <div class="answers">${answers}</div>
+    ${a ? `<p class="qres">${esc(a === right ? t("Richtig!") : t("Leider falsch. Richtig ist: {a}", { a: right }))}</p>` : ""}
+    <div class="acts" style="padding:6px 0 0">
+      <button type="button" class="ib like ${u.liked ? "on" : ""}" data-act="like" aria-label="${esc(t("Gefällt mir"))}" style="color:#c9d4e8">${u.liked ? ICON.likeOn : ICON.like}</button>
+      <button type="button" class="ib ${u.saved ? "on" : ""}" data-act="save" aria-label="${esc(t("Merken"))}" style="color:#c9d4e8">${u.saved ? ICON.saveOn : ICON.save}</button>
+      ${a ? `<button type="button" class="tb" data-act="ask" style="color:#c9d4e8">${esc(t("Frage stellen"))}</button>` : ""}
+    </div>
+  </article>`;
+}
+
+// ---------- ISS: Position live (wheretheiss.at), alle 10 Sekunden ----------
+function issHtml() {
+  return `<article class="card" data-iss>
+    <div class="iss"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="360" height="180" fill="#101826"/>
+      ${[30, 60, 90, 120, 150].map((y) => `<line x1="0" x2="360" y1="${y}" y2="${y}" stroke="#1e2a3d" stroke-width=".6"/>`).join("")}
+      ${[60, 120, 180, 240, 300].map((x) => `<line y1="0" y2="180" x1="${x}" x2="${x}" stroke="#1e2a3d" stroke-width=".6"/>`).join("")}
+      <path d="M12,24 L40,20 L85,18 L100,27 L118,32 L125,40 L114,46 L105,55 L99,65 L90,61 L83,64 L75,70 L88,75 L97,81 L102,82 L92,76 L75,68 L63,58 L56,50 L55,41 L45,32 L28,31 L15,29Z M125,30 L138,30 L160,20 L162,10 L140,7 L115,10 L120,20Z M102,82 L120,80 L130,90 L145,96 L140,112 L132,117 L122,128 L115,145 L108,140 L106,130 L109,108 L99,95 L100,88Z M170,54 L171,47 L178,46 L175,42 L182,39 L188,35 L185,31 L192,24 L205,19 L220,22 L240,20 L240,40 L230,45 L220,49 L208,49 L206,52 L202,54 L195,52 L192,46 L188,46 L183,48 L175,54Z M163,69 L164,78 L172,86 L185,85 L189,86 L192,95 L194,108 L198,124 L206,124 L215,114 L220,105 L220,94 L231,79 L223,78 L213,62 L212,59 L200,58 L190,53 L174,55 L170,60Z M206,52 L216,54 L215,60 L224,77 L232,74 L238,67 L237,64 L228,60 L237,64 L247,66 L252,70 L258,82 L262,74 L268,68 L272,69 L278,74 L280,83 L284,88 L286,80 L290,70 L301,60 L302,50 L308,55 L310,48 L322,44 L321,37 L336,33 L342,30 L358,26 L360,21 L320,18 L290,13 L255,18 L240,20 L240,40 L230,45 L220,49 L208,49Z M294,112 L302,108 L310,102 L317,102 L322,100 L326,109 L333,116 L331,124 L326,129 L318,125 L311,121 L296,125 L294,116Z M0,162 L60,164 L120,154 L150,167 L210,159 L270,156 L330,158 L360,162 L360,180 L0,180Z" fill="#24344f"/>
+      <polyline id="issTrack" fill="none" stroke="#ff6b5a" stroke-opacity=".45" stroke-width="1.2" points=""/>
+      <circle id="issDot" class="dot" r="4" cx="-10" cy="-10"/>
+    </svg><span class="live">LIVE</span></div>
+    <div class="body" style="padding-bottom:14px">
+      <h2 style="margin-top:0;font-size:17px">${esc(t("Jetzt live aus dem All"))}</h2>
+      <p class="sum" id="issText">${esc(t("Position der ISS wird geladen …"))}</p>
+    </div>
+    <div class="acts"><a class="src" href="https://www.youtube.com/@NASA/streams" target="_blank" rel="noopener">${esc(t("Livebild bei der NASA"))} ›</a></div>
+  </article>`;
+}
+let issTimer = null, issTrack = [];
+async function issTick() {
+  const el = $("#issText"); if (!el || !navigator.onLine) return;
+  try {
+    const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544"); const d = await r.json();
+    const x = (d.longitude + 180), y = (90 - d.latitude);
+    issTrack.push([x, y]); if (issTrack.length > 60) issTrack.shift();
+    $("#issDot")?.setAttribute("cx", x); $("#issDot")?.setAttribute("cy", y);
+    // Spur nicht über den Rand ziehen
+    const pts = []; for (let i = 0; i < issTrack.length; i++) { if (i && Math.abs(issTrack[i][0] - issTrack[i - 1][0]) > 180) pts.length = 0; pts.push(issTrack[i].join(",")); }
+    $("#issTrack")?.setAttribute("points", pts.join(" "));
+    let wo = "";
+    try { const g = await (await fetch(`https://api.wheretheiss.at/v1/coordinates/${d.latitude},${d.longitude}`)).json();
+      if (g.country_code && g.country_code !== "??") wo = new Intl.DisplayNames([loc()], { type: "region" }).of(g.country_code) || ""; } catch {}
+    const lage = `${Math.abs(d.latitude).toFixed(1)}° ${d.latitude >= 0 ? "N" : "S"}, ${Math.abs(d.longitude).toFixed(1)}° ${d.longitude >= 0 ? "O" : "W"}`;
+    el.textContent = (wo ? t("Die ISS fliegt gerade über {land}.", { land: wo }) : t("Die ISS fliegt gerade über dem Meer.")) + " " + lage + " · " +
+      t("{v} km/h in {h} km Höhe", { v: Math.round(d.velocity).toLocaleString(loc()), h: Math.round(d.altitude) }) + ". " +
+      (d.visibility === "eclipsed" ? t("Dort ist gerade Nacht.") : t("Dort ist gerade Tag."));
+  } catch { el.textContent = t("Position gerade nicht abrufbar."); }
+}
+
+// ---------- Feed laden ----------
+async function loadMore() {
+  if (S.loading || S.done || !navigator.onLine) return;
+  S.loading = true; drawFeedTail();
+  const fach = S.fach === "Alles" ? null : S.fach;
+  let { data, error } = await sb.rpc("wf_feed", { p_limit: PAGE, p_fach: fach, p_exclude: [...S.ids] });
+  if (error && /p_exclude|function/i.test(error.message)) ({ data, error } = await sb.rpc("wf_feed", { p_limit: PAGE * 2, p_fach: fach }));
+  S.loading = false;
+  if (error) { toast(t("Laden fehlgeschlagen: {e}", { e: error.message })); drawFeedTail(); return; }
+  const neu = (data || []).filter((c) => !S.ids.has(c.id));
+  if (!neu.length) S.done = true;
+  const start = S.cards.length;
+  for (const c of neu) { S.ids.add(c.id); S.cards.push(c); }
+  if (!fach) store.set("wf_cache", S.cards.slice(-40));
+  appendCards(start);
+  drawFeedTail();
+}
+function appendCards(start) {
+  const feed = $("#feed"); if (!feed) return;
+  const tail = $("#tail");
+  const html = S.cards.slice(start).map((c, i) => {
+    const n = start + i;
+    // ISS-Karte als dritte Karte im Feed „Alles“
+    return (n === 2 && S.fach === "Alles" ? issHtml() : "") + cardHtml(c);
+  }).join("");
+  tail.insertAdjacentHTML("beforebegin", html);
+  $$("article.card[data-id]", feed).forEach((a) => { if (!a.dataset.obs) { a.dataset.obs = 1; seenObs.observe(a); } });
+  if ($("#issText") && !issTimer) { issTick(); issTimer = setInterval(issTick, 10000); }
+}
+function drawFeedTail() {
+  const tail = $("#tail"); if (!tail) return;
+  if (S.loading) tail.innerHTML = '<div class="spin" aria-label="Lädt …"></div>';
+  else if (!navigator.onLine) tail.innerHTML = `<div class="end">${esc(t("Offline – neue Karten gibt es, sobald wieder Netz da ist."))}</div>`;
+  else if (S.done) tail.innerHTML = `<div class="end">${esc(S.cards.length ? t("Du hast alles gesehen. Neue Karten kommen alle 3 Stunden.") : t("In diesem Bereich gibt es gerade keine neuen Karten."))}</div>`;
+  else tail.innerHTML = "";
+}
+const tailObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) loadMore(); }, { rootMargin: "800px" });
+
+// ---------- Ansichten ----------
+function topHtml() {
+  return `<div class="head"><h1>${esc(t("Wissens-Feed"))}</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-view="feed" class="${S.view === "feed" ? "on" : ""}" aria-selected="${S.view === "feed"}">${esc(t("Feed"))}</button>
+      <button type="button" role="tab" data-view="saved" class="${S.view === "saved" ? "on" : ""}" aria-selected="${S.view === "saved"}">${esc(t("Gemerkt"))}</button>
+    </div></div>`;
+}
+function renderFeed() {
+  const main = $("#main");
+  main.innerHTML = topHtml() + `<div class="chips">${FAECHER.map((f) => `<button type="button" class="chip ${S.fach === f ? "on" : ""}" data-fach="${esc(f)}">${esc(t(f))}</button>`).join("")}</div>
+    <div class="feed" id="feed"><div id="tail"></div></div>`;
+  clearInterval(issTimer); issTimer = null;
+  if (S.cards.length) appendCards(0);
+  drawFeedTail();
+  tailObs.disconnect(); tailObs.observe($("#tail"));
+  if (!S.cards.length) loadMore();
+}
+
+async function loadSaved() {
+  if (!navigator.onLine) return;
+  const { data, error } = await sb.from("wf_user_cards").select("card_id,liked,saved,saved_at,quiz_answer,first_shown_at,wf_cards(*)").eq("saved", true).order("saved_at", { ascending: false }).limit(500);
+  if (error) return toast(t("Laden fehlgeschlagen: {e}", { e: error.message }));
+  S.saved = (data || []).filter((r) => r.wf_cards).map((r) => ({ ...r.wf_cards, _saved_at: r.saved_at }));
+  for (const r of data || []) S.uc[r.card_id] = { ...(S.uc[r.card_id] || {}), liked: r.liked, saved: r.saved, quiz_answer: r.quiz_answer, first_shown_at: r.first_shown_at };
+  saveUc(); store.set("wf_saved", S.saved);
+  if (S.view === "saved") drawSavedList();
+}
+function renderSaved() {
+  const faecher = ["Alle", ...new Set(S.saved.map((c) => c.fach))];
+  $("#main").innerHTML = topHtml() + `
+    <div class="search"><label class="sr" for="gq">${esc(t("Gemerkte Karten durchsuchen"))}</label>
+      <input type="search" id="gq" placeholder="${esc(t("Gemerkte Karten durchsuchen …"))}" value="${esc(S.gq)}"></div>
+    <div class="chips">${faecher.map((f) => `<button type="button" class="chip ${S.gf === f ? "on" : ""}" data-gf="${esc(f)}">${esc(t(f))}</button>`).join("")}</div>
+    <div class="row">
+      <span>${esc(t("Sortieren:"))}</span>
+      <select id="gsort" aria-label="${esc(t("Sortieren"))}">
+        <option value="neu" ${S.gsort === "neu" ? "selected" : ""}>${esc(t("Neueste zuerst"))}</option>
+        <option value="alt" ${S.gsort === "alt" ? "selected" : ""}>${esc(t("Älteste zuerst"))}</option>
+        <option value="abc" ${S.gsort === "abc" ? "selected" : ""}>${esc(t("Nach Titel"))}</option>
+      </select>
+      <label><input type="checkbox" id="gliked" ${S.gliked ? "checked" : ""}> ${esc(t("Nur gelikt"))}</label>
+    </div>
+    <div class="list" id="glist"></div>`;
+  $("#gq").oninput = (e) => { S.gq = e.target.value; drawSavedList(); };
+  $("#gsort").onchange = (e) => { S.gsort = e.target.value; drawSavedList(); };
+  $("#gliked").onchange = (e) => { S.gliked = e.target.checked; drawSavedList(); };
+  drawSavedList();
+}
+function filteredSaved() {
+  const q = S.gq.trim().toLowerCase();
+  let l = S.saved.filter((c) => (S.gf === "Alle" || c.fach === S.gf) && (!S.gliked || S.uc[c.id]?.liked) &&
+    (!q || `${c.title} ${c.summary || ""} ${c.attribution || ""}`.toLowerCase().includes(q)));
+  if (S.gsort === "alt") l = l.slice().reverse();
+  if (S.gsort === "abc") l = l.slice().sort((a, b) => a.title.localeCompare(b.title, loc()));
+  return l;
+}
+function drawSavedList() {
+  const el = $("#glist"); if (!el) return;
+  const l = filteredSaved();
+  if (!S.saved.length) { el.innerHTML = `<div class="end">${esc(t("Noch nichts gemerkt. Tippe im Feed auf das Lesezeichen."))}</div>`; return; }
+  if (!l.length) { el.innerHTML = `<div class="end">${esc(t("Keine Treffer."))}</div>`; return; }
+  el.innerHTML = l.map((c) => `<div class="item" data-id="${c.id}">
+      ${c.image_url ? `<img src="${esc(c.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+      <div style="flex:1">
+        <div class="t" data-act="open">${esc(c.title)}</div>
+        <div class="m">${esc(t(c.fach))} · ${source(c)} · ${esc(t("gemerkt {d}", { d: fmt(c._saved_at) }))}${S.uc[c.id]?.liked ? " · ♥" : ""}</div>
+        <div class="b">
+          <button type="button" class="sbtn" data-act="flash">${esc(t("Als Lernkarte"))}</button>
+          <button type="button" class="sbtn" data-act="unsave">${esc(t("Entfernen"))}</button>
+        </div>
+      </div></div>`).join("");
+}
+
+// ---------- Lernkarte: Vorderseite Titel/Frage, Rückseite Text/Antwort; „Weiter“ geht durch die gefilterte Liste ----------
+function openFlash(id) {
+  const l = filteredSaved(); let i = Math.max(0, l.findIndex((c) => c.id === id)), back = false;
+  const draw = () => {
+    const c = l[i]; if (!c) return closeSheet();
+    const vorn = c.card_type === "quiz" ? c.title : c.card_type === "tag" ? t("Was geschah am {d}?", { d: fmt(c.event_date) }) : c.title;
+    const hinten = c.card_type === "quiz" ? c.extra?.richtig : c.card_type === "tag" ? c.title + (c.summary ? "\n\n" + c.summary : "") : (c.summary || t("Kein Text – Details bei der Quelle."));
+    $("#sheet").innerHTML = `<div role="dialog" aria-label="${esc(t("Lernkarte"))}">
+      <h2>${esc(t("Lernkarte"))} <span class="muted small">${i + 1} / ${l.length}</span></h2>
+      <div class="flip" id="flip" tabindex="0" role="button" aria-label="${esc(t("Karte umdrehen"))}">
+        <div class="q" ${c.card_type === "quiz" ? 'translate="no"' : ""}>${esc(vorn)}</div>
+        ${back ? `<div class="a" style="white-space:pre-wrap">${esc(hinten)}</div>` : ""}
+      </div>
+      <p class="hint">${esc(back ? t("Gewusst? Dann weiter.") : t("Antippen zum Umdrehen"))}</p>
+      <button type="button" class="wide pri" id="fnext">${esc(i + 1 < l.length ? t("Weiter") : t("Fertig"))}</button>
+      <button type="button" class="wide" id="fclose">${esc(t("Schließen"))}</button></div>`;
+    $("#flip").onclick = $("#flip").onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault?.(); back = !back; draw(); };
+    $("#fnext").onclick = () => { i++; back = false; draw(); };
+    $("#fclose").onclick = closeSheet;
+  };
+  draw();
+}
+function closeSheet() { $("#sheet").innerHTML = ""; }
+$("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+
+// ---------- Detail mit Rückfragen an Claude ----------
+function findCard(id) { return S.cards.find((c) => c.id === id) || S.saved.find((c) => c.id === id) || (store.get("wf_cache", []) || []).find((c) => c.id === id); }
+async function renderDetail(id) {
+  let c = findCard(id);
+  if (!c && navigator.onLine) { const { data } = await sb.from("wf_cards").select("*").eq("id", id).maybeSingle(); c = data; }
+  const main = $("#main");
+  if (!c) { main.innerHTML = `<div class="end">${esc(t("Karte nicht gefunden."))}</div>`; return; }
+  const u = S.uc[c.id] || {};
+  const urs = c.event_date ? fmt(c.event_date) : fmt(c.published_at);
+  main.innerHTML = `<div class="detail" data-id="${c.id}">
+    <div style="display:flex;align-items:center"><a href="#" class="back" data-act="close">‹ ${esc(t(S.view === "saved" ? "Gemerkt" : "Feed"))}</a>
+      <div style="margin-left:auto;display:flex">${acts(c, false).replace('<div class="acts">', "").replace(/<a class="src"[\s\S]*<\/a>/, "").replace(/<\/div>\s*$/, "")}</div></div>
+    ${c.image_url ? `<img class="pic ${c.card_type === "kunst" ? "art" : ""}" src="${esc(c.image_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+    <div class="meta"><span class="tag tag-${esc(c.card_type)}">${esc(tagLabel(c))}</span><span>${source(c)}</span></div>
+    <h1 ${c.card_type === "quiz" ? 'translate="no"' : ""}>${esc(c.title)}</h1>
+    ${c.card_type === "quiz" && c.extra?.richtig ? `<p>${esc(t("Richtige Antwort:"))} <b translate="no">${esc(c.extra.richtig)}</b></p>` : ""}
+    ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
+    ${c.external_url && !c.external_url.includes("opentdb.com/#") ? `<a class="btn" href="${esc(c.external_url.replace(/#an-diesem-tag.*$/, ""))}" target="_blank" rel="noopener">${esc(t("Ganzen Artikel lesen"))} ›</a>` : ""}
+    <div class="dates">${[urs && (c.event_date ? t("Ereignis {d}", { d: urs }) : t("Veröffentlicht {d}", { d: urs })), t("im Feed seit {d}", { d: fmt(c.created_at) }), u.first_shown_at && t("dir gezeigt {d}", { d: fmt(u.first_shown_at) })].filter(Boolean).map(esc).join(" · ")}
+      <br><span class="small">${esc(c.attribution || "")}</span></div>
+    <div class="qa"><div class="h">${esc(t("Rückfragen"))}</div><div id="chat" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="sugg">${[N_("Einfacher erklären"), N_("Warum ist das wichtig?"), N_("Gib mir ein Beispiel")].map((s) => `<button type="button" class="sbtn" data-sugg="${esc(s)}">${esc(t(s))}</button>`).join("")}</div></div>
+  </div>
+  <div class="ask"><form id="askf"><label class="sr" for="frage">${esc(t("Frage zu dieser Karte"))}</label>
+    <input class="in" id="frage" autocomplete="off" placeholder="${esc(t("Frage zu dieser Karte …"))}"><button type="submit">${esc(t("Fragen"))}</button></form></div>`;
+  scrollTo(0, 0);
+  const hist = [];
+  const chat = $("#chat");
+  const bubble = (role, txt, err) => { chat.insertAdjacentHTML("beforeend", `<div class="${role === "user" ? "me" : "ai"}${err ? " err" : ""}">${role === "user" ? esc(txt) : md(txt)}</div>`); };
+  if (navigator.onLine) {
+    const { data } = await sb.from("wf_questions").select("question,answer").eq("card_id", c.id).order("created_at").limit(40);
+    for (const q of data || []) { bubble("user", q.question); hist.push({ role: "user", content: q.question }); if (q.answer) { bubble("assistant", q.answer); hist.push({ role: "assistant", content: q.answer }); } }
+  }
+  const ask = async (frage) => {
+    frage = frage.trim(); if (!frage) return;
+    if (!navigator.onLine) return toast(t("Rückfragen gehen nur mit Netz."));
+    bubble("user", frage); $("#frage").value = ""; const b = $("#askf button"); b.disabled = true;
+    chat.insertAdjacentHTML("beforeend", `<div class="ai" id="wait">…</div>`); $("#wait").scrollIntoView({ block: "center", behavior: "smooth" });
+    const { data, error } = await sb.functions.invoke("wf-ask", { body: { card_id: c.id, question: frage, history: hist, lang: loc() } });
+    $("#wait")?.remove(); b.disabled = false;
+    let msg = data?.daten?.answer, err = data?.fehler;
+    if (error && !err) { try { err = (await error.context.json()).fehler; } catch { err = error.message; } }
+    if (msg) { bubble("assistant", msg); hist.push({ role: "user", content: frage }, { role: "assistant", content: msg }); }
+    else bubble("assistant", t("Das hat nicht geklappt: {e}", { e: err || "?" }), true);
+    chat.lastElementChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  $("#askf").onsubmit = (e) => { e.preventDefault(); ask($("#frage").value); };
+  $$("[data-sugg]").forEach((b) => b.onclick = () => ask(t(b.dataset.sugg)));
+}
+
+// ---------- Klicks ----------
+document.addEventListener("click", async (e) => {
+  const v = e.target.closest("[data-view]"); if (v) { S.view = v.dataset.view; location.hash = S.view === "saved" ? "#gemerkt" : ""; return; }
+  const f = e.target.closest("[data-fach]"); if (f) { if (S.fach !== f.dataset.fach) { S.fach = f.dataset.fach; S.cards = []; S.ids = new Set(); S.done = false; renderFeed(); } return; }
+  const g = e.target.closest("[data-gf]"); if (g) { S.gf = g.dataset.gf; renderSaved(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const host = a.closest("[data-id]"); const id = host ? Number(host.dataset.id) : null;
+  const act = a.dataset.act;
+  if (act === "close") { e.preventDefault(); history.length > 1 ? history.back() : (location.hash = ""); return; }
+  if (act === "open" || act === "ask") { if (e.target.closest("a")) return; location.hash = `#karte/${id}`; if (act === "ask") setTimeout(() => $("#frage")?.focus(), 300); return; }
+  if (act === "flash") return openFlash(id);
+  const c = findCard(id);
+  if (act === "like") { const on = !S.uc[id]?.liked; await writeUc(id, { liked: on }); refreshCard(id); return; }
+  if (act === "save" || act === "unsave") {
+    const on = act === "save" ? !S.uc[id]?.saved : false;
+    await writeUc(id, { saved: on, saved_at: on ? new Date().toISOString() : null });
+    if (on && c && !S.saved.some((x) => x.id === id)) S.saved.unshift({ ...c, _saved_at: new Date().toISOString() });
+    if (!on) S.saved = S.saved.filter((x) => x.id !== id);
+    store.set("wf_saved", S.saved);
+    toast(on ? t("Gemerkt") : t("Nicht mehr gemerkt"));
+    if (S.view === "saved" && !location.hash.startsWith("#karte")) drawSavedList(); else refreshCard(id);
+    return;
+  }
+  if (act === "quiz") { await writeUc(id, { quiz_answer: a.dataset.v }); refreshCard(id); return; }
+});
+function refreshCard(id) {
+  const c = findCard(id); if (!c) return;
+  const el = $(`article.card[data-id="${id}"]`);
+  if (el) { const tmp = document.createElement("div"); tmp.innerHTML = cardHtml(c); const n = tmp.firstElementChild; n.dataset.obs = 1; n.style.animation = "none"; el.replaceWith(n); }
+  const d = $(`.detail[data-id="${id}"]`); if (d) $$(".detail .ib").forEach((b) => {
+    const u = S.uc[id] || {}; const like = b.dataset.act === "like"; const on = like ? u.liked : u.saved;
+    b.classList.toggle("on", !!on); b.innerHTML = like ? (on ? ICON.likeOn : ICON.like) : (on ? ICON.saveOn : ICON.save); b.setAttribute("aria-pressed", !!on);
+  });
+}
+
+// ---------- Navigation über die Adresse (#gemerkt, #karte/123), damit „Zurück“ funktioniert ----------
+function route() {
+  if (!S.user || !S.allowed) return;
+  const h = location.hash;
+  const m = h.match(/^#karte\/(\d+)/);
+  if (m) return renderDetail(Number(m[1]));
+  S.view = h === "#gemerkt" ? "saved" : "feed";
+  if (S.view === "saved") { renderSaved(); loadSaved(); } else renderFeed();
+}
+addEventListener("hashchange", route);
+addEventListener("sprachwechsel", () => { if (S.user && S.allowed) route(); });
+
+// ---------- Anmeldung (wie Portal und Module: Link oder Code per E-Mail) ----------
+function renderLogin() {
+  $("#main").innerHTML = `<div class="login">
+    <h1 style="font-size:26px;margin:0 0 4px;letter-spacing:-.02em">${esc(t("Wissens-Feed"))}</h1>
+    <p class="muted" style="margin:0">${esc(t("Jeden Tag ein bisschen schlauer: Forschung, Geschichte, Kunst und Quiz in einem Feed."))}</p>
+    <div class="box"><h3>${esc(t("Anmelden"))}</h3>
+      <p class="muted small" style="margin:0 0 10px">${esc(t("Ohne Passwort: Du bekommst einen Anmeldelink per E-Mail."))}</p>
+      <input class="in" type="email" id="em" autocomplete="email" inputmode="email" placeholder="${esc(t("E-Mail-Adresse"))}">
+      <button type="button" class="wide pri" id="go">${esc(t("Anmeldelink senden"))}</button>
+      <div id="coderow" hidden><div style="height:12px"></div>
+        <input class="in" id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="${esc(t("Code aus der E-Mail (falls vorhanden)"))}">
+        <button type="button" class="wide" id="ok">${esc(t("Mit Code anmelden"))}</button></div>
+      <p class="small muted" id="hint" style="margin:10px 0 0"></p></div></div>`;
+  $("#go").onclick = async () => {
+    const email = $("#em").value.trim(); if (!email) return $("#em").focus();
+    $("#go").disabled = true;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $("#go").disabled = false;
+    if (error) return ($("#hint").textContent = t("Fehler: {e}", { e: error.message }));
+    $("#coderow").hidden = false;
+    $("#hint").textContent = t("E-Mail ist unterwegs. Tippe auf den Link darin – oder gib den Code hier ein.");
+  };
+  $("#ok").onclick = async () => {
+    const { error } = await sb.auth.verifyOtp({ email: $("#em").value.trim(), token: $("#code").value.trim(), type: "email" });
+    if (error) $("#hint").textContent = t("Code ungültig oder abgelaufen: {e}", { e: error.message });
+  };
+}
+function openAccount() {
+  $("#sheet").innerHTML = `<div role="dialog" aria-label="${esc(t("Konto"))}"><h2>${esc(t("Konto"))}</h2>
+    <div class="small muted">${esc(t("Angemeldet als"))}</div><div style="font-weight:600;overflow-wrap:anywhere">${esc(S.user.email)}</div>
+    <button type="button" class="wide" id="lo">${esc(t("Abmelden"))}</button></div>`;
+  $("#lo").onclick = async () => { await sb.auth.signOut(); closeSheet(); };
+}
+$("#me").onclick = openAccount;
+if (window.I18N) I18N.knopf($("#me"));
+
+async function onSession(session) {
+  const u = session?.user || null;
+  if (u?.id === S.user?.id && S.allowed !== null) return;
+  S.user = u;
+  $("#me").hidden = !u;
+  if (!u) { S.allowed = null; return renderLogin(); }
+  const name = (u.email || "?").split("@")[0].split(/[._-]/).filter(Boolean);
+  $("#me").textContent = ((name[0]?.[0] || "?") + (name[1]?.[0] || "")).toUpperCase();
+  if (navigator.onLine) { const { data } = await sb.rpc("is_allowed"); S.allowed = !!data; } else S.allowed = true;
+  if (!S.allowed) { $("#main").innerHTML = `<div class="login"><div class="box"><h3>${esc(t("Kein Zugang"))}</h3><p class="muted">${esc(t("Diese E-Mail-Adresse ist noch nicht freigeschaltet."))}</p></div></div>`; return; }
+  if (!navigator.onLine) S.cards = store.get("wf_cache", []);
+  flush();
+  route();
+}
+sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => onSession(session), 0); });
+setOffline(!navigator.onLine);
+
+if ("serviceWorker" in navigator) {
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) location.reload(); had = true; });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    const check = () => { if (navigator.onLine) reg?.update?.().catch(() => {}); };
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    setInterval(check, 5 * 60 * 1000);
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

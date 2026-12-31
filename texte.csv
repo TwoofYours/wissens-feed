@@ -1,0 +1,96 @@
+﻿de;en;pl;cs;sk;hu;hr;sl;sr;bs;mk;sq;el;ro;bg;uk;ru;lt;lv;et;tr;es;pt;fr;it;da
+‹ Portal;‹ Portal;;;;;;;;;;;;;;;;;;;;;;;;
+Offline;Offline;;;;;;;;;;;;;;;;;;;;;;;;
+Konto;Account;;;;;;;;;;;;;;;;;;;;;;;;
+Alles;All;;;;;;;;;;;;;;;;;;;;;;;;
+Wissenschaft;Science;;;;;;;;;;;;;;;;;;;;;;;;
+Geschichte;History;;;;;;;;;;;;;;;;;;;;;;;;
+Erdkunde;Geography;;;;;;;;;;;;;;;;;;;;;;;;
+Kunst;Art;;;;;;;;;;;;;;;;;;;;;;;;
+Allgemeinwissen;General knowledge;;;;;;;;;;;;;;;;;;;;;;;;
+Literatur;Literature;;;;;;;;;;;;;;;;;;;;;;;;
+Neu entdeckt;Just discovered;;;;;;;;;;;;;;;;;;;;;;;;
+An diesem Tag;On this day;;;;;;;;;;;;;;;;;;;;;;;;
+Wissen;Knowledge;;;;;;;;;;;;;;;;;;;;;;;;
+Kunstwerk;Artwork;;;;;;;;;;;;;;;;;;;;;;;;
+Quiz;Quiz;;;;;;;;;;;;;;;;;;;;;;;;
+Klassiker;Classic;;;;;;;;;;;;;;;;;;;;;;;;
+Heute vor {n} Jahren;{n} years ago today;;;;;;;;;;;;;;;;;;;;;;;;
+Gefällt mir;Like;;;;;;;;;;;;;;;;;;;;;;;;
+Gemerkt;Saved;;;;;;;;;;;;;;;;;;;;;;;;
+Merken;Save;;;;;;;;;;;;;;;;;;;;;;;;
+Frage stellen;Ask a question;;;;;;;;;;;;;;;;;;;;;;;;
+Zur Quelle;To source;;;;;;;;;;;;;;;;;;;;;;;;
+Richtig!;Correct!;;;;;;;;;;;;;;;;;;;;;;;;
+Leider falsch. Richtig ist: {a};Sorry, wrong. The answer is: {a};;;;;;;;;;;;;;;;;;;;;;;;
+Jetzt live aus dem All;Live from space;;;;;;;;;;;;;;;;;;;;;;;;
+Position der ISS wird geladen …;Loading ISS position …;;;;;;;;;;;;;;;;;;;;;;;;
+Livebild bei der NASA;Live view at NASA;;;;;;;;;;;;;;;;;;;;;;;;
+Die ISS fliegt gerade über {land}.;The ISS is flying over {land} right now.;;;;;;;;;;;;;;;;;;;;;;;;
+Die ISS fliegt gerade über dem Meer.;The ISS is flying over the ocean right now.;;;;;;;;;;;;;;;;;;;;;;;;
+{v} km/h in {h} km Höhe;{v} km/h at {h} km altitude;;;;;;;;;;;;;;;;;;;;;;;;
+Dort ist gerade Nacht.;It is night there.;;;;;;;;;;;;;;;;;;;;;;;;
+Dort ist gerade Tag.;It is daytime there.;;;;;;;;;;;;;;;;;;;;;;;;
+Position gerade nicht abrufbar.;Position not available right now.;;;;;;;;;;;;;;;;;;;;;;;;
+Laden fehlgeschlagen: {e};Loading failed: {e};;;;;;;;;;;;;;;;;;;;;;;;
+Offline – neue Karten gibt es, sobald wieder Netz da ist.;Offline – new cards arrive once you are back online.;;;;;;;;;;;;;;;;;;;;;;;;
+Du hast alles gesehen. Neue Karten kommen alle 3 Stunden.;You have seen everything. New cards arrive every 3 hours.;;;;;;;;;;;;;;;;;;;;;;;;
+In diesem Bereich gibt es gerade keine neuen Karten.;No new cards in this section right now.;;;;;;;;;;;;;;;;;;;;;;;;
+Wissens-Feed;Knowledge Feed;;;;;;;;;;;;;;;;;;;;;;;;
+Feed;Feed;;;;;;;;;;;;;;;;;;;;;;;;
+Gemerkte Karten durchsuchen;Search saved cards;;;;;;;;;;;;;;;;;;;;;;;;
+Gemerkte Karten durchsuchen …;Search saved cards …;;;;;;;;;;;;;;;;;;;;;;;;
+Sortieren:;Sort:;;;;;;;;;;;;;;;;;;;;;;;;
+Sortieren;Sort;;;;;;;;;;;;;;;;;;;;;;;;
+Neueste zuerst;Newest first;;;;;;;;;;;;;;;;;;;;;;;;
+Älteste zuerst;Oldest first;;;;;;;;;;;;;;;;;;;;;;;;
+Nach Titel;By title;;;;;;;;;;;;;;;;;;;;;;;;
+Nur gelikt;Liked only;;;;;;;;;;;;;;;;;;;;;;;;
+Noch nichts gemerkt. Tippe im Feed auf das Lesezeichen.;Nothing saved yet. Tap the bookmark in the feed.;;;;;;;;;;;;;;;;;;;;;;;;
+Keine Treffer.;No matches.;;;;;;;;;;;;;;;;;;;;;;;;
+gemerkt {d};saved {d};;;;;;;;;;;;;;;;;;;;;;;;
+Als Lernkarte;As flashcard;;;;;;;;;;;;;;;;;;;;;;;;
+Entfernen;Remove;;;;;;;;;;;;;;;;;;;;;;;;
+Was geschah am {d}?;What happened on {d}?;;;;;;;;;;;;;;;;;;;;;;;;
+Kein Text – Details bei der Quelle.;No text – details at the source.;;;;;;;;;;;;;;;;;;;;;;;;
+Lernkarte;Flashcard;;;;;;;;;;;;;;;;;;;;;;;;
+Karte umdrehen;Flip card;;;;;;;;;;;;;;;;;;;;;;;;
+Gewusst? Dann weiter.;Knew it? Then go on.;;;;;;;;;;;;;;;;;;;;;;;;
+Antippen zum Umdrehen;Tap to flip;;;;;;;;;;;;;;;;;;;;;;;;
+Weiter;Next;;;;;;;;;;;;;;;;;;;;;;;;
+Fertig;Done;;;;;;;;;;;;;;;;;;;;;;;;
+Schließen;Close;;;;;;;;;;;;;;;;;;;;;;;;
+Karte nicht gefunden.;Card not found.;;;;;;;;;;;;;;;;;;;;;;;;
+Richtige Antwort:;Correct answer:;;;;;;;;;;;;;;;;;;;;;;;;
+Ganzen Artikel lesen;Read full article;;;;;;;;;;;;;;;;;;;;;;;;
+im Feed seit {d};in feed since {d};;;;;;;;;;;;;;;;;;;;;;;;
+dir gezeigt {d};shown to you {d};;;;;;;;;;;;;;;;;;;;;;;;
+Rückfragen;Questions;;;;;;;;;;;;;;;;;;;;;;;;
+Einfacher erklären;Explain more simply;;;;;;;;;;;;;;;;;;;;;;;;
+Warum ist das wichtig?;Why does this matter?;;;;;;;;;;;;;;;;;;;;;;;;
+Gib mir ein Beispiel;Give me an example;;;;;;;;;;;;;;;;;;;;;;;;
+Frage zu dieser Karte;Question about this card;;;;;;;;;;;;;;;;;;;;;;;;
+Frage zu dieser Karte …;Question about this card …;;;;;;;;;;;;;;;;;;;;;;;;
+Fragen;Ask;;;;;;;;;;;;;;;;;;;;;;;;
+Rückfragen gehen nur mit Netz.;Questions need a connection.;;;;;;;;;;;;;;;;;;;;;;;;
+Das hat nicht geklappt: {e};That did not work: {e};;;;;;;;;;;;;;;;;;;;;;;;
+Nicht mehr gemerkt;Removed from saved;;;;;;;;;;;;;;;;;;;;;;;;
+Jeden Tag ein bisschen schlauer: Forschung, Geschichte, Kunst und Quiz in einem Feed.;A little smarter every day: research, history, art and quizzes in one feed.;;;;;;;;;;;;;;;;;;;;;;;;
+Anmelden;Sign in;Zaloguj się;Přihlásit se;Prihlásiť sa;Bejelentkezés;Prijava;Prijava;Пријава;Prijava;Најава;Hyr;Σύνδεση;Conectare;Вход;Увійти;Войти;Prisijungti;Pieteikties;Logi sisse;Giriş yap;Iniciar sesión;Iniciar sessão;Se connecter;Accedi;Log ind
+Ohne Passwort: Du bekommst einen Anmeldelink per E-Mail.;No password: you get a sign-in link by email.;;;;;;;;;;;;;;;;;;;;;;;;
+E-Mail-Adresse;Email address;Adres e-mail;E-mailová adresa;E-mailová adresa;E-mail-cím;Adresa e-pošte;E-poštni naslov;Имејл адреса;E-mail adresa;Адреса на е-пошта;Adresa e email-it;Διεύθυνση email;Adresă de e-mail;Имейл адрес;Адреса ел. пошти;Адрес эл. почты;El. pašto adresas;E-pasta adrese;E-posti aadress;E-posta adresi;Correo electrónico;Endereço de e-mail;Adresse e-mail;Indirizzo e-mail;E-mailadresse
+Anmeldelink senden;Send sign-in link;Wyślij link do logowania;Poslat odkaz pro přihlášení;Poslať odkaz na prihlásenie;Bejelentkezési link küldése;Pošalji poveznicu za prijavu;Pošlji povezavo za prijavo;Пошаљи линк за пријаву;Pošalji link za prijavu;Испрати линк за најава;Dërgo lidhjen e hyrjes;Αποστολή συνδέσμου σύνδεσης;Trimite link de conectare;Изпрати линк за вход;Надіслати посилання для входу;Отправить ссылку для входа;Siųsti prisijungimo nuorodą;Sūtīt pieteikšanās saiti;Saada sisselogimislink;Giriş bağlantısı gönder;Enviar enlace de acceso;Enviar link de acesso;Envoyer le lien de connexion;Invia link di accesso;Send login-link
+Code aus der E-Mail (falls vorhanden);Code from the email (if any);Kod z e-maila (jeśli jest);Kód z e-mailu (pokud je);Kód z e-mailu (ak je);Kód az e-mailből (ha van);Kôd iz e-pošte (ako postoji);Koda iz e-pošte (če obstaja);Код из имејла (ако постоји);Kod iz e-maila (ako postoji);Код од е-поштата (ако има);Kodi nga email-i (nëse ka);Κωδικός από το email (αν υπάρχει);Cod din e-mail (dacă există);Код от имейла (ако има);Код із листа (якщо є);Код из письма (если есть);Kodas iš el. laiško (jei yra);Kods no e-pasta (ja ir);Kood e-kirjast (kui on);E-postadaki kod (varsa);Código del correo (si lo hay);Código do e-mail (se houver);Code de l'e-mail (le cas échéant);Codice dall'e-mail (se presente);Kode fra e-mailen (hvis der er en)
+Mit Code anmelden;Sign in with code;Zaloguj się kodem;Přihlásit se kódem;Prihlásiť sa kódom;Bejelentkezés kóddal;Prijava kôdom;Prijava s kodo;Пријава кодом;Prijava kodom;Најава со код;Hyr me kod;Σύνδεση με κωδικό;Conectare cu cod;Вход с код;Увійти з кодом;Войти с кодом;Prisijungti su kodu;Pieteikties ar kodu;Logi sisse koodiga;Kodla giriş yap;Acceder con código;Entrar com código;Se connecter avec le code;Accedi con codice;Log ind med kode
+Fehler: {e};Error: {e};;;;;;;;;;;;;;;;;;;;;;;;
+E-Mail ist unterwegs. Tippe auf den Link darin – oder gib den Code hier ein.;Email is on its way. Tap the link in it – or enter the code here.;;;;;;;;;;;;;;;;;;;;;;;;
+Code ungültig oder abgelaufen: {e};Code invalid or expired: {e};;;;;;;;;;;;;;;;;;;;;;;;
+Angemeldet als;Signed in as;;;;;;;;;;;;;;;;;;;;;;;;
+Abmelden;Sign out;Wyloguj się;Odhlásit se;Odhlásiť sa;Kijelentkezés;Odjava;Odjava;Одјава;Odjava;Одјава;Dil;Αποσύνδεση;Deconectare;Изход;Вийти;Выйти;Atsijungti;Atteikties;Logi välja;Çıkış yap;Cerrar sesión;Terminar sessão;Se déconnecter;Esci;Log ud
+Kein Zugang;No access;;;;;;;;;;;;;;;;;;;;;;;;
+Diese E-Mail-Adresse ist noch nicht freigeschaltet.;This email address has not been approved yet.;;;;;;;;;;;;;;;;;;;;;;;;
+Sprache;Language;Język;Jazyk;Jazyk;Nyelv;Jezik;Jezik;Језик;Jezik;Јазик;Gjuha;Γλώσσα;Limbă;Език;Мова;Язык;Kalba;Valoda;Keel;Dil;Idioma;Idioma;Langue;Lingua;Sprog
+Wie das Gerät;Same as device;Jak w urządzeniu;Podle zařízení;Podľa zariadenia;Mint az eszközön;Kao na uređaju;Kot na napravi;Као на уређају;Kao na uređaju;Како на уредот;Si në pajisje;Όπως η συσκευή;Ca pe dispozitiv;Като устройството;Як на пристрої;Как на устройстве;Kaip įrenginyje;Kā ierīcē;Nagu seadmes;Cihazdaki gibi;Como el dispositivo;Como o dispositivo;Comme l'appareil;Come il dispositivo;Som enheden
+Ereignis {d};Event {d};;;;;;;;;;;;;;;;;;;;;;;;
+Veröffentlicht {d};Published {d};;;;;;;;;;;;;;;;;;;;;;;;
+Lädt …;Loading …;;;;;;;;;;;;;;;;;;;;;;;;
