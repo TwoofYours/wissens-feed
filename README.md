@@ -25,7 +25,8 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 4. **Pro Person** (`wf_user_cards`): gezeigt, wie oft, Like, Merken, Quiz-Antwort.
 5. **Rückfragen** (`wf_questions`): Die App ruft `wf-ask` auf. Claude bekommt die Karte, den Text der Quelle (beim ersten Mal geholt und in `wf_cards.extra.quelle_text` gespeichert) und darf bei Bedarf im Internet suchen. Gleiche Frage zur gleichen Karte → gespeicherte Antwort, keine neuen Kosten. Websuche abschalten: Secret `WF_ASK_WEBSEARCH=aus`.
 6. **ISS-Karte:** wird nur in der App gebaut (keine Datenbank), Position live von wheretheiss.at alle 10 Sekunden, dazu ein Link zum NASA-Livestream.
-7. **Offline:** Die zuletzt geladenen Karten und die gemerkten Karten liegen im Gerät. Like/Merken ohne Netz wird gesammelt und später gesendet.
+7. **Ende des Feeds:** Sind alle neuen Karten gesehen, bietet die App „Schon gesehene Karten nochmal anzeigen“ an (die am längsten nicht mehr gezeigten zuerst). Jede Karte zeigt klein, wann sie erstellt wurde.
+8. **Offline:** Die zuletzt geladenen Karten und die gemerkten Karten liegen im Gerät. Like/Merken ohne Netz wird gesammelt und später gesendet.
 
 ## Quellen
 

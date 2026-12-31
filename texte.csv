@@ -34,7 +34,6 @@ Dort ist gerade Tag.;It is daytime there.;;;;;;;;;;;;;;;;;;;;;;;;
 Position gerade nicht abrufbar.;Position not available right now.;;;;;;;;;;;;;;;;;;;;;;;;
 Laden fehlgeschlagen: {e};Loading failed: {e};;;;;;;;;;;;;;;;;;;;;;;;
 Offline – neue Karten gibt es, sobald wieder Netz da ist.;Offline – new cards arrive once you are back online.;;;;;;;;;;;;;;;;;;;;;;;;
-Du hast alles gesehen. Neue Karten kommen alle 3 Stunden.;You have seen everything. New cards arrive every 3 hours.;;;;;;;;;;;;;;;;;;;;;;;;
 In diesem Bereich gibt es gerade keine neuen Karten.;No new cards in this section right now.;;;;;;;;;;;;;;;;;;;;;;;;
 Wissens-Feed;Knowledge Feed;;;;;;;;;;;;;;;;;;;;;;;;
 Feed;Feed;;;;;;;;;;;;;;;;;;;;;;;;
@@ -94,3 +93,7 @@ Wie das Gerät;Same as device;Jak w urządzeniu;Podle zařízení;Podľa zariade
 Ereignis {d};Event {d};;;;;;;;;;;;;;;;;;;;;;;;
 Veröffentlicht {d};Published {d};;;;;;;;;;;;;;;;;;;;;;;;
 Lädt …;Loading …;;;;;;;;;;;;;;;;;;;;;;;;
+Das waren alle Karten. Neue Karten kommen alle 3 Stunden.;That was every card. New cards arrive every 3 hours.;;;;;;;;;;;;;;;;;;;;;;;;
+Du hast alle neuen Karten gesehen. Neue Karten kommen alle 3 Stunden.;You have seen all new cards. New cards arrive every 3 hours.;;;;;;;;;;;;;;;;;;;;;;;;
+Schon gesehene Karten nochmal anzeigen;Show cards you have already seen;;;;;;;;;;;;;;;;;;;;;;;;
+Erstellt {d};Created {d};;;;;;;;;;;;;;;;;;;;;;;;
