@@ -13,7 +13,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 | Oberfläche | `index.html` (reines HTML/JS), Service Worker `sw.js`, installierbar (PWA), GitHub Pages |
 | Datenbank | Supabase-Projekt **Language Learning App** (`qlqjomlidjcpwxqufuyh`, Frankfurt) |
 | Anmeldung | Link oder Code per E-Mail, nur freigeschaltete Adressen (`allowed_emails` / `is_allowed()`) |
-| KI | nur für Rückfragen: Claude Haiku über die Edge Function `wf-ask`, Antworten werden gespeichert und wiederverwendet |
+| KI | nur für Rückfragen: Claude Haiku über die Edge Function `wf-ask` mit Text der Quelle und Websuche (höchstens 3 Suchen je Frage); Antworten werden gespeichert und wiederverwendet |
 | Sprachen | App-Oberfläche Deutsch und Englisch (`texte.csv`); Inhalte bleiben in der Sprache der Quelle |
 | Status | erste Version, 31.12.2026 |
 
@@ -23,7 +23,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 2. **Feed:** Die App ruft `wf_feed(p_limit, p_fach, p_exclude)` auf. Reihenfolge: zuerst „An diesem Tag“ von heute, dann abwechselnd neue Karten der letzten 7 Tage und zufällige Karten aus dem zeitlosen Vorrat. Gesehene Karten kommen nicht wieder.
 3. **Drei Daten pro Karte:** Ursprungsdatum (`published_at` bzw. `event_date`), Erstellungsdatum (`created_at`), Anzeigedatum pro Person (`wf_user_cards.first_shown_at`, gesetzt über `wf_mark_shown`, sobald die Karte zu 60 % sichtbar war).
 4. **Pro Person** (`wf_user_cards`): gezeigt, wie oft, Like, Merken, Quiz-Antwort.
-5. **Rückfragen** (`wf_questions`): Die App ruft `wf-ask` auf. Gleiche Frage zur gleichen Karte → gespeicherte Antwort, keine neuen Kosten.
+5. **Rückfragen** (`wf_questions`): Die App ruft `wf-ask` auf. Claude bekommt die Karte, den Text der Quelle (beim ersten Mal geholt und in `wf_cards.extra.quelle_text` gespeichert) und darf bei Bedarf im Internet suchen. Gleiche Frage zur gleichen Karte → gespeicherte Antwort, keine neuen Kosten. Websuche abschalten: Secret `WF_ASK_WEBSEARCH=aus`.
 6. **ISS-Karte:** wird nur in der App gebaut (keine Datenbank), Position live von wheretheiss.at alle 10 Sekunden, dazu ein Link zum NASA-Livestream.
 7. **Offline:** Die zuletzt geladenen Karten und die gemerkten Karten liegen im Gerät. Like/Merken ohne Netz wird gesammelt und später gesendet.
 
@@ -83,5 +83,6 @@ Der Zustand jeder Quelle steht in `wf_sources` (`last_run_at`, `last_ok_at`, `la
 - Hosting vorerst GitHub Pages; ein späterer gemeinsamer Umzug aller Apps zu Cloudflare Pages nur auf eigenen Auftrag.
 - Großer zeitloser Vorrat plus frische Meldungen; KI nur für Rückfragen.
 - ISS-Karte zeigt Position und Link zum NASA-Livestream statt eingebettetem Video (keine verlässliche Videoadresse; mit Sebastian abgestimmt).
+- Rückfragen sollen mehr liefern als die Karte: deshalb Text der Quelle plus Websuche (Absprache 31.12.2026).
 - Sprachen: Nur die App wird übersetzt, vorerst Deutsch und Englisch. Inhalte werden nicht übersetzt, sie bleiben in der Sprache der Quelle (Absprache 31.12.2026).
 - Keine Kachel im Portal: Das Portal ist für die Firmen-Apps, der Wissens-Feed ist privat (Absprache 31.12.2026). Der Link „‹ Portal“ oben links bleibt trotzdem, weil die Apps vielleicht später zusammenkommen.
