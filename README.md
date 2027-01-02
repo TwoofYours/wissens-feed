@@ -24,7 +24,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 3. **Drei Daten pro Karte:** Ursprungsdatum (`published_at` bzw. `event_date`), Erstellungsdatum (`created_at`), Anzeigedatum pro Person (`wf_user_cards.first_shown_at`, gesetzt über `wf_mark_shown`, sobald die Karte zu 60 % sichtbar war).
 4. **Pro Person** (`wf_user_cards`): gezeigt, wie oft, Like, Merken, Quiz-Antwort.
 5. **Rückfragen** (`wf_questions`): Die App ruft `wf-ask` auf. Claude bekommt die Karte, den Text der Quelle (beim ersten Mal geholt und in `wf_cards.extra.quelle_text` gespeichert) und darf bei Bedarf im Internet suchen. Gleiche Frage zur gleichen Karte → gespeicherte Antwort, keine neuen Kosten. Websuche abschalten: Secret `WF_ASK_WEBSEARCH=aus`.
-6. **ISS-Karte:** wird nur in der App gebaut (keine Datenbank), Position live von wheretheiss.at alle 10 Sekunden, dazu ein Link zum NASA-Livestream.
+6. **ISS-Karte:** wird in der App gebaut, Position live von wheretheiss.at alle 10 Sekunden. Der Link führt direkt zum NASA-Stream „Live High-Definition Views from the International Space Station“; dessen aktuelle Adresse sucht `wf-fetch` täglich auf dem NASA-Kanal und legt sie in `wf_sources` (Zeile `iss-live`, Spalte `url`) ab.
 7. **Ende des Feeds:** Sind alle neuen Karten gesehen, bietet die App „Schon gesehene Karten nochmal anzeigen“ an (die am längsten nicht mehr gezeigten zuerst). Jede Karte zeigt klein, wann sie erstellt wurde.
 8. **Offline:** Die zuletzt geladenen Karten und die gemerkten Karten liegen im Gerät. Like/Merken ohne Netz wird gesammelt und später gesendet.
 
@@ -42,7 +42,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 | wiki-artikel | Wikipedia exzellente Artikel | API | Allgemeinwissen | CC BY-SA 4.0 |
 | met | Metropolitan Museum (Suche v1.1) | API | Kunst | CC0, nur gemeinfreie Werke |
 | trivia | Open Trivia Database (englisch) | API | Quiz | CC BY-SA 4.0 |
-| gutenberg | Project Gutenberg, offizieller OPDS-Katalog (zufällige deutsche Bücher) | API | Literatur | gemeinfrei |
+| gutenberg | Project Gutenberg, offizieller OPDS-Katalog (zufällige deutsche Bücher); Beschreibung aus der deutschen Wikipedia, sonst von gutenberg.org (englisch) | API | Literatur | gemeinfrei; Wikipedia CC BY-SA 4.0 |
 | apod | NASA Astronomiebild des Tages | API | Wissenschaft | braucht eigenen Schlüssel (`NASA_API_KEY`) |
 | dlr | DLR | – | – | ausgeschaltet, kein Feed gefunden (DLR-Meldungen kommen über idw) |
 

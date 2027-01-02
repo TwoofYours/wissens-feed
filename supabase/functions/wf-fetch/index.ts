@@ -3,7 +3,7 @@
 // Geschützt mit dem job_token aus app_config (Header x-job-token), nicht für die App gedacht.
 // Modi: {"mode":"run"} alle Quellen · {"mode":"run","only":["idw"]} einzelne Quellen
 //       {"mode":"probe","urls":[...]} prüft Adressen (Status, Anfang, gefundene Feed-Links)
-//       {"mode":"explain"} schreibt nur fehlende Quiz-Erklärungen
+//       {"mode":"explain"} schreibt nur fehlende Quiz-Erklärungen · {"mode":"enrich"} ergänzt Beschreibungen der Gutenberg-Bücher
 // Nach jedem Lauf bekommen bis zu 40 Quizfragen ohne Erklärung eine kurze Erklärung von Claude Haiku
 // (extra.erklaerung) und, wo passend, Bild und Link eines Wikipedia-Artikels (extra.bild, extra.wiki_url).
 // Läuft einmal am Tag (pg_cron). Bis zu 40 Quizfragen je Lauf werden erklärt, 4 gleichzeitig.
@@ -183,6 +183,42 @@ async function gutenberg(s: Source): Promise<Card[]> {
   return cards;
 }
 
+// ---------- Gutenberg-Karten anreichern: deutscher Wikipedia-Artikel zum Werk, sonst die Kurzbeschreibung von gutenberg.org ----------
+async function enrichGutenberg(admin: any, max = 30) {
+  const { data: cs } = await admin.from("wf_cards").select("id,title,summary,extra,external_url,image_url").eq("source_id", "gutenberg").is("extra->angereichert", null).limit(max);
+  let n = 0;
+  const one = async (c: any) => {
+    const extra: Record<string, unknown> = { ...(c.extra ?? {}), angereichert: true };
+    const autor = String(c.extra?.autor ?? c.summary ?? "");
+    const nachname = autor.split(/\s+and\s+|,/)[0].trim().split(/\s+/).pop() ?? "";
+    let summary: string | null = null;
+    try {
+      // 1. Deutsche Wikipedia: Artikel mit dem Titel des Werks, in dem der Nachname des Autors vorkommt
+      const q = await get(`https://de.wikipedia.org/w/api.php?action=query&list=search&srlimit=3&format=json&srsearch=${encodeURIComponent(`${c.title} ${nachname}`)}`, true, 8000);
+      for (const hit of arr<any>(q?.query?.search)) {
+        const p = await get(`https://de.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`, true, 8000);
+        const passt = p.type === "standard" && p.extract && (!nachname || p.extract.includes(nachname) || String(p.description ?? "").includes(nachname));
+        const titelPasst = p.title.toLowerCase().includes(c.title.toLowerCase().slice(0, 12)) || c.title.toLowerCase().includes(p.title.toLowerCase().replace(/\s*\(.*\)$/, ""));
+        if (passt && titelPasst) { summary = clean(p.extract, 600); extra.wiki_url = p.content_urls?.desktop?.page ?? null; extra.beschreibung_quelle = "Wikipedia, CC BY-SA 4.0"; break; }
+      }
+    } catch (_) { /* weiter mit gutenberg.org */ }
+    if (!summary) {
+      try {
+        // 2. Kurzbeschreibung auf der Buchseite von gutenberg.org (meist englisch)
+        const h = await get(c.external_url, false, 10000);
+        const m = h.match(/class="summary-text-container"[^>]*>([\s\S]*?)<\/div>/i) ?? h.match(/<th>Summary<\/th>\s*<td>([\s\S]*?)<\/td>/i);
+        if (m) { summary = clean(m[1].replace(/\(This is an automatically generated summary\.\)/i, "").replace(/Read more|Show less/gi, ""), 600); extra.beschreibung_quelle = "Project Gutenberg"; }
+      } catch (_) { /* ohne Beschreibung */ }
+    }
+    const upd: Record<string, unknown> = { extra };
+    if (summary) upd.summary = `${autor ? autor + " – " : ""}${summary}`;
+    await admin.from("wf_cards").update(upd).eq("id", c.id); if (summary) n++;
+  };
+  const list = cs ?? [];
+  for (let i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(one));
+  return { angereichert: n, geprueft: list.length };
+}
+
 // ---------- Quiz-Erklärungen: einmal je Frage, mit Claude Haiku; Bild aus der deutschen Wikipedia ----------
 async function explainQuizzes(admin: any, max = 40) {
   const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return { erklaert: 0, fehler: "ANTHROPIC_API_KEY fehlt" };
@@ -223,6 +259,22 @@ wiki_titel: der genaue Titel des deutschen Wikipedia-Artikels, der die Antwort a
   return { erklaert: n, offen: list.length - n, fehler: fehler.slice(0, 3) };
 }
 
+// ---------- ISS-Livestream: aktuelle Video-Adresse von „Live High-Definition Views from the ISS“ auf dem NASA-Kanal suchen ----------
+// Die Video-ID wechselt, wenn die NASA den Dauerstream neu startet. Ergebnis steht in wf_sources (id 'iss-live', Spalte url).
+async function resolveIss(admin: any) {
+  try {
+    const r = await fetch("https://www.youtube.com/@NASA/streams", { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9", Cookie: "CONSENT=YES+1; SOCS=CAI" }, signal: AbortSignal.timeout(15000) });
+    const h = await r.text();
+    const i = h.search(/High-Definition Views from the International Space Station/i);
+    if (i < 0) return { iss: "nicht gefunden", status: r.status, laenge: h.length };
+    const ids = [...h.slice(Math.max(0, i - 4000), i).matchAll(/"videoId":"([\w-]{11})"/g)];
+    const id = ids.at(-1)?.[1];
+    if (!id) return { iss: "keine Video-ID" };
+    await admin.from("wf_sources").update({ url: `https://www.youtube.com/watch?v=${id}`, last_run_at: new Date().toISOString(), last_ok_at: new Date().toISOString(), last_error: null }).eq("id", "iss-live");
+    return { iss: id };
+  } catch (e) { return { iss: String(e) }; }
+}
+
 const HANDLER: Record<string, (s: Source) => Promise<Card[]>> = {
   rss, wiki_onthisday: wikiOnThisDay, wiki_featured: wikiFeatured, apod, met, trivia, gutenberg,
 };
@@ -248,6 +300,8 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body.mode === "probe") return json(await probe(arr(body.urls)));
   if (body.mode === "explain") return json(await explainQuizzes(admin, Number(body.max) || 12));
+  if (body.mode === "iss") return json(await resolveIss(admin));
+  if (body.mode === "enrich") return json(await enrichGutenberg(admin, Number(body.max) || 30));
 
   let q = admin.from("wf_sources").select("*").eq("enabled", true);
   if (Array.isArray(body.only) && body.only.length) q = q.in("id", body.only);
@@ -273,6 +327,6 @@ Deno.serve(async (req) => {
       return { id: s.id, fehler: String(e) };
     }
   }));
-  const quiz = await explainQuizzes(admin);
-  return json({ ok: true, results, quiz });
+  const [quiz, buecher, iss] = await Promise.all([explainQuizzes(admin), enrichGutenberg(admin), resolveIss(admin)]);
+  return json({ ok: true, results, quiz, buecher, iss });
 });

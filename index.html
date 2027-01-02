@@ -324,10 +324,16 @@ function issHtml() {
       <h2 style="margin-top:0;font-size:17px">${esc(t("Jetzt live aus dem All"))}</h2>
       <p class="sum" id="issText">${esc(t("Position der ISS wird geladen …"))}</p>
     </div>
-    <div class="acts"><a class="src" href="https://www.youtube.com/@NASA/streams" target="_blank" rel="noopener">${esc(t("Livebild bei der NASA"))} ›</a></div>
+    <div class="acts"><a class="src" id="issLink" href="${esc(store.get("wf_iss_url", "https://www.youtube.com/@NASA/streams"))}" target="_blank" rel="noopener">${esc(t("Livebild bei der NASA"))} ›</a></div>
   </article>`;
 }
 let issTimer = null, issTrack = [];
+// Aktuelle Adresse des NASA-Streams „Live High-Definition Views from the ISS“ (wird täglich von wf-fetch gesucht)
+async function issUrl() {
+  if (!navigator.onLine || issUrl.done) return; issUrl.done = true;
+  const { data } = await sb.from("wf_sources").select("url").eq("id", "iss-live").maybeSingle();
+  if (data?.url) { store.set("wf_iss_url", data.url); const a = $("#issLink"); if (a) a.href = data.url; }
+}
 async function issTick() {
   const el = $("#issText"); if (!el || !navigator.onLine) return;
   try {
@@ -385,7 +391,7 @@ function appendCards(start) {
   }).join("");
   tail.insertAdjacentHTML("beforebegin", html);
   $$("article.card[data-id]", feed).forEach((a) => { if (!a.dataset.obs) { a.dataset.obs = 1; seenObs.observe(a); } });
-  if ($("#issText") && !issTimer) { issTick(); issTimer = setInterval(issTick, 10000); }
+  if ($("#issText") && !issTimer) { issTick(); issUrl(); issTimer = setInterval(issTick, 10000); }
 }
 function drawFeedTail() {
   const tail = $("#tail"); if (!tail) return;
