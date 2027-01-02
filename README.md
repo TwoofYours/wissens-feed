@@ -19,8 +19,8 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 
 ## So funktioniert es
 
-1. **Karten holen:** Alle 3 Stunden (pg_cron `wf-fetch`, Minute 17) ruft die Datenbank die Edge Function `wf-fetch` auf. Sie liest alle aktiven Quellen aus `wf_sources` und schreibt neue Karten nach `wf_cards`. Doppelte Karten verhindert die eindeutige Quell-Adresse (`external_url`).
-2. **Feed:** Die App ruft `wf_feed(p_limit, p_fach, p_exclude)` auf. Reihenfolge: zuerst „An diesem Tag“ von heute, dann abwechselnd neue Karten der letzten 7 Tage und zufällige Karten aus dem zeitlosen Vorrat. Gesehene Karten kommen nicht wieder.
+1. **Karten holen:** Einmal am Tag um 06:17 Uhr (pg_cron `wf-fetch`, 05:17 UTC) ruft die Datenbank die Edge Function `wf-fetch` auf. Sie liest alle aktiven Quellen aus `wf_sources` und schreibt neue Karten nach `wf_cards`. Doppelte Karten verhindert die eindeutige Quell-Adresse (`external_url`).
+2. **Feed:** Die App ruft `wf_feed(p_limit, p_fach, p_exclude)` auf. Reihenfolge: zuerst „An diesem Tag“ von heute, dann reihum eine Karte je Quelle (innerhalb einer Quelle neue Meldungen der letzten 7 Tage zuerst, sonst zufällig), damit keine Quelle überwiegt. Gesehene Karten kommen nicht wieder, außer über „Schon gesehene Karten nochmal anzeigen“. Jede Quelle holt pro Tag ähnlich viele Karten (`per_run`, meist 6 bis 12).
 3. **Drei Daten pro Karte:** Ursprungsdatum (`published_at` bzw. `event_date`), Erstellungsdatum (`created_at`), Anzeigedatum pro Person (`wf_user_cards.first_shown_at`, gesetzt über `wf_mark_shown`, sobald die Karte zu 60 % sichtbar war).
 4. **Pro Person** (`wf_user_cards`): gezeigt, wie oft, Like, Merken, Quiz-Antwort.
 5. **Rückfragen** (`wf_questions`): Die App ruft `wf-ask` auf. Claude bekommt die Karte, den Text der Quelle (beim ersten Mal geholt und in `wf_cards.extra.quelle_text` gespeichert) und darf bei Bedarf im Internet suchen. Gleiche Frage zur gleichen Karte → gespeicherte Antwort, keine neuen Kosten. Websuche abschalten: Secret `WF_ASK_WEBSEARCH=aus`.
@@ -42,7 +42,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 | wiki-artikel | Wikipedia exzellente Artikel | API | Allgemeinwissen | CC BY-SA 4.0 |
 | met | Metropolitan Museum (Suche v1.1) | API | Kunst | CC0, nur gemeinfreie Werke |
 | trivia | Open Trivia Database (englisch) | API | Quiz | CC BY-SA 4.0 |
-| gutenberg | Project Gutenberg über Gutendex | API | Literatur | gemeinfrei; Gutendex antwortet oft langsam |
+| gutenberg | Project Gutenberg, offizieller OPDS-Katalog (zufällige deutsche Bücher) | API | Literatur | gemeinfrei |
 | apod | NASA Astronomiebild des Tages | API | Wissenschaft | braucht eigenen Schlüssel (`NASA_API_KEY`) |
 | dlr | DLR | – | – | ausgeschaltet, kein Feed gefunden (DLR-Meldungen kommen über idw) |
 
@@ -86,5 +86,6 @@ Der Zustand jeder Quelle steht in `wf_sources` (`last_run_at`, `last_ok_at`, `la
 - ISS-Karte zeigt Position und Link zum NASA-Livestream statt eingebettetem Video (keine verlässliche Videoadresse; mit Sebastian abgestimmt).
 - Rückfragen sollen mehr liefern als die Karte: deshalb Text der Quelle plus Websuche (Absprache 31.12.2026).
 - Quizfragen bekommen einmal beim Anlegen eine kurze Erklärung von Claude Haiku (mit Bild und Link aus Wikipedia, wo passend); sie erscheint nach dem Antworten, egal ob richtig oder falsch (Absprache 31.12.2026). Kosten: grob ein Zehntel Cent je Frage, einmalig.
+- Neue Karten nur einmal am Tag; der Feed mischt reihum aus allen Quellen, damit keine überwiegt (Absprache 02.01.2027).
 - Sprachen: Nur die App wird übersetzt, vorerst Deutsch und Englisch. Inhalte werden nicht übersetzt, sie bleiben in der Sprache der Quelle (Absprache 31.12.2026).
 - Keine Kachel im Portal: Das Portal ist für die Firmen-Apps, der Wissens-Feed ist privat (Absprache 31.12.2026). Der Link „‹ Portal“ oben links ist entfernt (Entscheidung 02.01.2027).

@@ -391,8 +391,8 @@ function drawFeedTail() {
   const tail = $("#tail"); if (!tail) return;
   if (S.loading) tail.innerHTML = '<div class="spin" aria-label="Lädt …"></div>';
   else if (!navigator.onLine) tail.innerHTML = `<div class="end">${esc(t("Offline – neue Karten gibt es, sobald wieder Netz da ist."))}</div>`;
-  else if (S.done && S.again) tail.innerHTML = `<div class="end">${esc(t("Das waren alle Karten. Neue Karten kommen alle 3 Stunden."))}</div>`;
-  else if (S.done) tail.innerHTML = `<div class="end">${esc(S.cards.length ? t("Du hast alle neuen Karten gesehen. Neue Karten kommen alle 3 Stunden.") : t("In diesem Bereich gibt es gerade keine neuen Karten."))}
+  else if (S.done && S.again) tail.innerHTML = `<div class="end">${esc(t("Das waren alle Karten. Neue Karten kommen einmal am Tag."))}</div>`;
+  else if (S.done) tail.innerHTML = `<div class="end">${esc(S.cards.length ? t("Du hast alle neuen Karten gesehen. Neue Karten kommen einmal am Tag.") : t("In diesem Bereich gibt es gerade keine neuen Karten."))}
       <br><button type="button" class="sbtn" data-act="again" style="margin-top:12px">${esc(t("Schon gesehene Karten nochmal anzeigen"))}</button></div>`;
   else tail.innerHTML = "";
 }

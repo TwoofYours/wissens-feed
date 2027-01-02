@@ -1,11 +1,12 @@
 // Edge Function "wf-fetch": holt neue Wissenskarten aus allen aktiven Quellen (Tabelle wf_sources)
-// und schreibt sie in wf_cards. Läuft alle 3 Stunden per pg_cron (public.run_wf_fetch).
+// und schreibt sie in wf_cards. Läuft einmal am Tag per pg_cron (public.run_wf_fetch).
 // Geschützt mit dem job_token aus app_config (Header x-job-token), nicht für die App gedacht.
 // Modi: {"mode":"run"} alle Quellen · {"mode":"run","only":["idw"]} einzelne Quellen
 //       {"mode":"probe","urls":[...]} prüft Adressen (Status, Anfang, gefundene Feed-Links)
 //       {"mode":"explain"} schreibt nur fehlende Quiz-Erklärungen
-// Nach jedem Lauf bekommen bis zu 12 Quizfragen ohne Erklärung eine kurze Erklärung von Claude Haiku
+// Nach jedem Lauf bekommen bis zu 40 Quizfragen ohne Erklärung eine kurze Erklärung von Claude Haiku
 // (extra.erklaerung) und, wo passend, Bild und Link eines Wikipedia-Artikels (extra.bild, extra.wiki_url).
+// Läuft einmal am Tag (pg_cron). Bis zu 40 Quizfragen je Lauf werden erklärt, 4 gleichzeitig.
 // Secrets: ANTHROPIC_API_KEY für die Quiz-Erklärungen. Optional NASA_API_KEY (sonst DEMO_KEY mit 30 Abrufen/Stunde).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { XMLParser } from "npm:fast-xml-parser@4.5.0";
@@ -37,7 +38,8 @@ function clean(s: unknown, max = 420): string {
   t = t.replace(/\s+/g, " ").trim();
   return t.length > max ? t.slice(0, max).replace(/\s\S*$/, "") + " …" : t;
 }
-const text = (v: any): string => v == null ? "" : typeof v === "object" ? String(v["#text"] ?? v["@_href"] ?? "") : String(v);
+// Text aus einem XML-Knoten; mehrere CDATA-Abschnitte (z. B. bei der ESA) kommen als Liste und werden zusammengesetzt
+const text = (v: any): string => v == null ? "" : Array.isArray(v) ? v.map(text).join("") : typeof v === "object" ? String(v["#text"] ?? v["@_href"] ?? "") : String(v);
 const arr = <T,>(v: T | T[] | undefined): T[] => v == null ? [] : Array.isArray(v) ? v : [v];
 const iso = (v: unknown) => { const d = new Date(String(v ?? "")); return isNaN(+d) ? null : d.toISOString(); };
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -161,31 +163,38 @@ async function trivia(s: Source): Promise<Card[]> {
   return cards;
 }
 
-// ---------- Project Gutenberg über Gutendex: deutsche Klassiker ----------
+// ---------- Project Gutenberg: deutsche Bücher über den offiziellen OPDS-Katalog (zufällige Auswahl) ----------
 async function gutenberg(s: Source): Promise<Card[]> {
-  const page = 1 + Math.floor(Math.random() * 40);
-  const r = await get(`https://gutendex.com/books/?languages=${s.lang}&copyright=false&page=${page}`, true, 45000);
-  return shuffle(arr<any>(r.results)).slice(0, s.per_run).map((b) => {
-    const autor = b.authors?.[0];
-    return { ...base(s), external_url: `https://www.gutenberg.org/ebooks/${b.id}`, title: clean(b.title, 200),
-      summary: clean(b.summaries?.[0] ?? (autor ? `${autor.name}${autor.birth_year ? ` (${autor.birth_year}–${autor.death_year ?? ""})` : ""}` : "")) || null,
-      image_url: b.formats?.["image/jpeg"] ?? null, attribution: "Project Gutenberg (gemeinfrei)",
-      extra: { autor: autor?.name ?? null, geboren: autor?.birth_year ?? null, gestorben: autor?.death_year ?? null } } as Card;
-  });
+  // Die Zufallsliste liefert je Abruf oft nur wenige Bücher, deshalb bis zu 6 Abrufe
+  const cards: Card[] = []; const seen = new Set<string>();
+  for (let i = 0; i < 6 && cards.length < s.per_run; i++) {
+    const doc = xml.parse(await get(`https://www.gutenberg.org/ebooks/search.opds/?query=l.${s.lang}&sort_order=random&start_index=${1 + Math.floor(Math.random() * 20) * 25}`, false, 20000));
+    for (const e of arr<any>(doc?.feed?.entry)) {
+      const n = text(e.id).match(/ebooks\/(\d+)/)?.[1]; if (!n || seen.has(n)) continue;
+      const title = clean(text(e.title).replace(/\s*\((German|Deutsch)\)\s*$/i, ""), 200); if (!title) continue;
+      seen.add(n);
+      const autor = clean(text(e.content) || text(e.author?.name), 160) || null;
+      cards.push({ ...base(s), external_url: `https://www.gutenberg.org/ebooks/${n}`, title, summary: autor,
+        image_url: `https://www.gutenberg.org/cache/epub/${n}/pg${n}.cover.medium.jpg`, attribution: "Project Gutenberg (gemeinfrei)",
+        extra: { autor } });
+      if (cards.length >= s.per_run) break;
+    }
+  }
+  return cards;
 }
 
 // ---------- Quiz-Erklärungen: einmal je Frage, mit Claude Haiku; Bild aus der deutschen Wikipedia ----------
-async function explainQuizzes(admin: any, max = 12) {
+async function explainQuizzes(admin: any, max = 40) {
   const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return { erklaert: 0, fehler: "ANTHROPIC_API_KEY fehlt" };
   const { data: qs } = await admin.from("wf_cards").select("id,title,extra,fach").eq("card_type", "quiz").is("extra->erklaerung", null).order("id").limit(max);
-  let n = 0;
-  for (const q of qs ?? []) {
+  let n = 0; const fehler: string[] = [];
+  const one = async (q: any) => {
     try {
       const ar = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
-          model: Deno.env.get("WF_QUIZ_MODEL") || "claude-haiku-5-5", max_tokens: 600,
+          model: Deno.env.get("WF_QUIZ_MODEL") || "claude-haiku-5-5", max_tokens: 1000,
           system: `Du schreibst kurze Erklärungen zu Quizfragen für eine Lern-App. Antworte nur mit JSON ohne Codeblock:
 {"erklaerung": "...", "wiki_titel": "..."}
 erklaerung: auf Deutsch, 2 bis 4 Sätze. Erkläre, warum die richtige Antwort stimmt, und gib eine interessante Zusatzinfo (bei Wörtern die Herkunft, bei Ländern/Dingen wie sie aussehen oder wo sie liegen, bei Ereignissen der Zusammenhang). Ist die angegebene richtige Antwort falsch oder umstritten, sag das offen.
@@ -195,7 +204,10 @@ wiki_titel: der genaue Titel des deutschen Wikipedia-Artikels, der die Antwort a
       });
       const ad = await ar.json(); if (!ar.ok) throw new Error(ad?.error?.message ?? ar.status);
       const txt = (ad.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("").trim();
-      const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+      // Kein sauberes JSON: Text selbst als Erklärung nehmen; ganz leer: leer speichern, damit die Frage nicht jeden Tag neu Kosten verursacht
+      let j: any;
+      try { j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1)); }
+      catch (_) { j = { erklaerung: txt.replace(/^[\s\S]*?"erklaerung"\s*:\s*"/, "").replace(/"[\s\S]*$/, "") || txt, wiki_titel: null }; }
       const extra: Record<string, unknown> = { ...(q.extra ?? {}), erklaerung: clean(j.erklaerung, 900) };
       if (j.wiki_titel) {
         try {
@@ -204,9 +216,11 @@ wiki_titel: der genaue Titel des deutschen Wikipedia-Artikels, der die Antwort a
         } catch (_) { /* ohne Bild */ }
       }
       await admin.from("wf_cards").update({ extra }).eq("id", q.id); n++;
-    } catch (e) { console.log("Erklärung fehlgeschlagen", q.id, String(e)); }
-  }
-  return { erklaert: n };
+    } catch (e) { fehler.push(`${q.id}: ${String(e).slice(0, 120)}`); }
+  };
+  const list = qs ?? [];
+  for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(one));
+  return { erklaert: n, offen: list.length - n, fehler: fehler.slice(0, 3) };
 }
 
 const HANDLER: Record<string, (s: Source) => Promise<Card[]>> = {
@@ -220,7 +234,9 @@ async function probe(urls: string[]) {
       const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000), redirect: "follow" });
       const t = await r.text();
       const feeds = [...new Set([...t.matchAll(/href=["']([^"']*(?:rss|feed|atom|\.xml)[^"']*)["']/gi)].map((m) => new URL(m[1], r.url).href))].slice(0, 15);
-      return { url: u, status: r.status, final: r.url, type: r.headers.get("content-type"), start: t.slice(0, 400), feeds };
+      let item: string | undefined;
+      try { const d = xml.parse(t); const it = arr<any>(d?.rss?.channel?.item ?? d?.feed?.entry ?? d?.["rdf:RDF"]?.item)[0]; if (it) item = JSON.stringify(it).slice(0, 900); } catch (_) { /* kein XML */ }
+      return { url: u, status: r.status, final: r.url, type: r.headers.get("content-type"), start: t.slice(0, 400), feeds, item };
     } catch (e) { return { url: u, error: String(e) }; }
   }));
 }
