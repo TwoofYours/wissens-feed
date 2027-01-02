@@ -116,6 +116,7 @@ a.btn:hover{color:#fff;filter:brightness(.95)}
 .me,.ai{max-width:88%;padding:10px 14px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .me{align-self:flex-end;background:var(--y);color:#fff;border-radius:16px 16px 4px 16px}
 .ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px}
+.ai a{color:var(--y);text-decoration:underline;overflow-wrap:anywhere;word-break:break-all}
 .ai.err{border-color:var(--bad);color:var(--bad)}
 .sugg{display:flex;gap:8px;flex-wrap:wrap}
 .ask{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
@@ -176,7 +177,15 @@ const fmt = (d) => { if (!d) return ""; const x = new Date(d); return isNaN(+x) 
 function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 2600); }
 const fmtDT = (d) => { if (!d) return ""; const x = new Date(d); return isNaN(+x) ? "" : x.toLocaleString(loc(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 const made = (c) => c.created_at ? `<div class="made">${esc(t("Erstellt {d}", { d: fmtDT(c.created_at) }))}</div>` : "";
-const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+// Antworttext: **fett**, [Text](Adresse) und nackte Adressen werden klickbar (nur http/https, öffnen in neuem Tab)
+const md = (s) => {
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  const keep = [];
+  let h = esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, u) => { keep.push(link(u, t)); return `\u0000${keep.length - 1}\u0000`; });
+  h = h.replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]»“"']/g, (u) => { keep.push(link(u, u)); return `\u0000${keep.length - 1}\u0000`; });
+  h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  return h.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[Number(i)]);
+};
 
 const ICON = {
   like: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
