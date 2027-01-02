@@ -26,7 +26,7 @@ a{color:var(--y)}a:hover{color:var(--yh)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 6px}
-header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:44px}
 .back{font-size:15px;font-weight:500;text-decoration:none;min-height:44px;display:flex;align-items:center;white-space:nowrap}
 .offline{font-size:12px;font-weight:600;color:var(--warn);background:var(--warns);border-radius:999px;padding:3px 9px}
 .konto{margin-left:auto;display:flex;align-items:center}
@@ -145,7 +145,6 @@ a.btn:hover{color:#fff;filter:brightness(.95)}
 </head>
 <body>
 <header><div class="in">
-  <a class="back" href="https://twoofyours.github.io/portal/">‹ Portal</a>
   <span class="offline" id="offline" hidden>Offline</span>
   <div class="konto"><button class="ini" id="me" hidden aria-label="Konto"></button></div>
 </div></header>
@@ -248,8 +247,10 @@ function cardDate(c) {
 }
 function tagLabel(c) {
   if (c.card_type === "tag" && c.event_date) {
-    const years = new Date().getFullYear() - Number(c.event_date.slice(0, 4));
-    return years > 0 ? t("Heute vor {n} Jahren", { n: years }) : t("An diesem Tag");
+    const now = new Date(), years = now.getFullYear() - Number(c.event_date.slice(0, 4));
+    const heute = c.event_date.slice(5) === `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    // „Heute vor …“ nur am Jahrestag, sonst z. B. beim erneuten Anzeigen „Vor … Jahren“
+    return years > 0 ? (heute ? t("Heute vor {n} Jahren", { n: years }) : t("Vor {n} Jahren", { n: years })) : t("An diesem Tag");
   }
   if (c.card_type === "quiz") return t("Quiz");
   return t(TYP[c.card_type] || "Wissen");
