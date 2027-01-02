@@ -42,7 +42,7 @@ Ein Feed zum Durchscrollen mit Wissenskarten: neue Forschung, „An diesem Tag�
 | wiki-artikel | Wikipedia exzellente Artikel | API | Allgemeinwissen | CC BY-SA 4.0 |
 | met | Metropolitan Museum (Suche v1.1) | API | Kunst | CC0, nur gemeinfreie Werke |
 | trivia | Open Trivia Database (englisch) | API | Quiz | CC BY-SA 4.0 |
-| gutenberg | Project Gutenberg, offizieller OPDS-Katalog (zufällige deutsche Bücher); Beschreibung aus der deutschen Wikipedia, sonst von gutenberg.org (englisch) | API | Literatur | gemeinfrei; Wikipedia CC BY-SA 4.0 |
+| gutenberg | Project Gutenberg, offizieller OPDS-Katalog (zufällige deutsche Bücher); Beschreibung immer die englische Kurzbeschreibung von gutenberg.org (Absprache 02.01.2027) | API | Literatur | gemeinfrei |
 | apod | NASA Astronomiebild des Tages | API | Wissenschaft | braucht eigenen Schlüssel (`NASA_API_KEY`) |
 | dlr | DLR | – | – | ausgeschaltet, kein Feed gefunden (DLR-Meldungen kommen über idw) |
 
