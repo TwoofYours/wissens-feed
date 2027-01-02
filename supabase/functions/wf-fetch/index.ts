@@ -165,11 +165,11 @@ async function trivia(s: Source): Promise<Card[]> {
 
 // ---------- Project Gutenberg: deutsche Bücher über den offiziellen OPDS-Katalog (zufällige Auswahl) ----------
 async function gutenberg(s: Source): Promise<Card[]> {
-  // Die Zufallsliste liefert je Abruf oft nur wenige Bücher, deshalb bis zu 6 Abrufe
+  // Die Zufallsliste liefert nur ein Buch je Abruf; deshalb eine zufällige Seite der nach Beliebtheit sortierten Liste (25 Bücher)
   const cards: Card[] = []; const seen = new Set<string>();
-  for (let i = 0; i < 6 && cards.length < s.per_run; i++) {
-    const doc = xml.parse(await get(`https://www.gutenberg.org/ebooks/search.opds/?query=l.${s.lang}&sort_order=random&start_index=${1 + Math.floor(Math.random() * 20) * 25}`, false, 20000));
-    for (const e of arr<any>(doc?.feed?.entry)) {
+  for (let i = 0; i < 2 && cards.length < s.per_run; i++) {
+    const doc = xml.parse(await get(`https://www.gutenberg.org/ebooks/search.opds/?query=l.${s.lang}&sort_order=downloads&start_index=${1 + Math.floor(Math.random() * 40) * 25}`, false, 20000));
+    for (const e of shuffle(arr<any>(doc?.feed?.entry))) {
       const n = text(e.id).match(/ebooks\/(\d+)/)?.[1]; if (!n || seen.has(n)) continue;
       const title = clean(text(e.title).replace(/\s*\((German|Deutsch)\)\s*$/i, ""), 200); if (!title) continue;
       seen.add(n);
