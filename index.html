@@ -25,18 +25,19 @@ button{cursor:pointer}
 a{color:var(--y)}a:hover{color:var(--yh)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 6px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 18px 6px}
 header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:44px}
+header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex:1;white-space:nowrap;overflow:hidden}
+header h1::before{content:"";width:22px;height:22px;border-radius:7px;background:var(--y);flex:none}
 .back{font-size:15px;font-weight:500;text-decoration:none;min-height:44px;display:flex;align-items:center;white-space:nowrap}
 .offline{font-size:12px;font-weight:600;color:var(--warn);background:var(--warns);border-radius:999px;padding:3px 9px}
-.konto{margin-left:auto;display:flex;align-items:center}
+.konto{display:flex;align-items:center}
 .ini{width:34px;height:34px;border-radius:50%;background:var(--y);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;border:0}
-main{max-width:720px;margin:0 auto;padding:0 12px calc(32px + env(safe-area-inset-bottom))}
-.head{display:flex;align-items:baseline;gap:14px;padding:14px 4px 6px}
-.head h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
-.tabs{display:flex;gap:2px;background:var(--sunk);border-radius:10px;padding:3px}
-.tabs button{border:0;background:none;border-radius:8px;padding:4px 12px;min-height:34px;font-size:14px;font-weight:500;color:var(--mute)}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+main{max-width:720px;margin:0 auto;padding:0 12px calc(104px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:4px;padding:5px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.07);width:min(320px,calc(100% - 24px))}
+nav.tabs button{flex:1;border:0;background:none;border-radius:17px;padding:8px 4px 7px;font-size:11px;font-weight:600;letter-spacing:.07em;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;text-transform:uppercase}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--y);background:var(--ysoft)}
 .chips{display:flex;gap:8px;padding:6px 4px 12px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .fchips{position:sticky;top:var(--hh,61px);z-index:4;background:var(--bg);margin:0 -12px;padding:8px 16px 10px}
@@ -121,7 +122,8 @@ a.btn:hover{color:#fff;filter:brightness(.95)}
 .sugg{display:flex;gap:8px;flex-wrap:wrap}
 .ask{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .ask form{max-width:720px;margin:0 auto;display:flex;gap:8px}
-.ask button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--y);color:#fff;font-weight:500}
+.ask input{flex:1}
+.ask button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--y);color:#fff;font-weight:500}
 .ask button:disabled{opacity:.6}
 /* Lernkarte und Konto */
 #sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:12px}
@@ -146,10 +148,15 @@ a.btn:hover{color:#fff;filter:brightness(.95)}
 </head>
 <body>
 <header><div class="in">
+  <h1 id="apptitle">Wissens-Feed</h1>
   <span class="offline" id="offline" hidden>Offline</span>
   <div class="konto"><button class="ini" id="me" hidden aria-label="Konto"></button></div>
 </div></header>
 <main id="main"></main>
+<nav class="tabs" id="tabs" hidden>
+  <button type="button" data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg><span data-t="Feed">Feed</span></button>
+  <button type="button" data-view="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span data-t="Gemerkt">Gemerkt</span></button>
+</nav>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="texte.js"></script>
@@ -415,11 +422,11 @@ const tailObs = new IntersectionObserver((es) => { if (es.some((e) => e.isInters
 
 // ---------- Ansichten ----------
 function topHtml() {
-  return `<div class="head"><h1>${esc(t("Wissens-Feed"))}</h1>
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" data-view="feed" class="${S.view === "feed" ? "on" : ""}" aria-selected="${S.view === "feed"}">${esc(t("Feed"))}</button>
-      <button type="button" role="tab" data-view="saved" class="${S.view === "saved" ? "on" : ""}" aria-selected="${S.view === "saved"}">${esc(t("Gemerkt"))}</button>
-    </div></div>`;
+  // Titel steht in der Kopfzeile, Feed/Gemerkt in der unteren Leiste
+  const nav = $("#tabs"); nav.hidden = false;
+  $$("button", nav).forEach((b) => { b.classList.toggle("on", b.dataset.view === S.view); const sp = b.querySelector("span"); sp.textContent = t(sp.dataset.t); });
+  $("#apptitle").textContent = t("Wissens-Feed");
+  return `<div style="height:4px"></div>`;
 }
 function renderFeed() {
   const main = $("#main");
@@ -516,6 +523,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 // ---------- Detail mit Rückfragen an Claude ----------
 function findCard(id) { return S.cards.find((c) => c.id === id) || S.saved.find((c) => c.id === id) || (store.get("wf_cache", []) || []).find((c) => c.id === id); }
 async function renderDetail(id) {
+  $("#tabs").hidden = true;
   let c = findCard(id);
   if (!c && navigator.onLine) { const { data } = await sb.from("wf_cards").select("*").eq("id", id).maybeSingle(); c = data; }
   const main = $("#main");
@@ -614,6 +622,7 @@ addEventListener("sprachwechsel", () => { if (S.user && S.allowed) route(); });
 
 // ---------- Anmeldung (wie Portal und Module: Link oder Code per E-Mail) ----------
 function renderLogin() {
+  $("#tabs").hidden = true;
   $("#main").innerHTML = `<div class="login">
     <h1 style="font-size:26px;margin:0 0 4px;letter-spacing:-.02em">${esc(t("Wissens-Feed"))}</h1>
     <p class="muted" style="margin:0">${esc(t("Jeden Tag ein bisschen schlauer: Forschung, Geschichte, Kunst und Quiz in einem Feed."))}</p>
