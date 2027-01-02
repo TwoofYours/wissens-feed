@@ -93,23 +93,34 @@ ${card.summary ? `Kurztext: ${card.summary}\n` : ""}${Object.keys(extra).length 
 Antworte in der Sprache mit dem Code "${lang}", ohne Einleitung und ohne die Frage zu wiederholen, meist in 80 bis 200 Wörtern.
 Nutze den Text der Quelle, dein Allgemeinwissen und, wenn das nicht reicht oder es um Aktuelles geht, die Websuche. Wiederhole nicht nur die Karte, sondern liefere Hintergründe, Zusammenhänge und Einordnung.
 Wenn du dir bei etwas nicht sicher bist, sag es. Hast du die Websuche genutzt, nenne am Ende in einer Zeile „Quellen:“ die Namen der Seiten.
-**fett** ist erlaubt, keine Überschriften, keine Tabellen.`;
-    const call = (withSearch: boolean) => fetch("https://api.anthropic.com/v1/messages", {
+**fett** ist erlaubt, sonst keine Formatierung: keine Überschriften, keine Tabellen, kein *kursiv*. Buchtitel in „Anführungszeichen“.`;
+    const call = (withSearch: boolean, msgs: any[]) => fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model: Deno.env.get("WF_ASK_MODEL") || "claude-haiku-5-5", max_tokens: 1500, system, messages,
+        model: Deno.env.get("WF_ASK_MODEL") || "claude-haiku-5-5", max_tokens: 3000, system, messages: msgs,
         ...(withSearch ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] } : {}),
       }),
     });
-    const search = Deno.env.get("WF_ASK_WEBSEARCH") !== "aus";
-    let ar = await call(search), ad = await ar.json();
-    if (!ar.ok && search && /web_search|tool/i.test(ad?.error?.message ?? "")) { ar = await call(false); ad = await ar.json(); }
-    if (!ar.ok) return out("fehler", null, ad?.error?.message || `Claude-Fehler ${ar.status}`, 502);
-    const answer = (ad.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("").replace(/\n{3,}/g, "\n\n").trim();
-    if (!answer) return out("fehler", null, `Keine Antwort erhalten (${ad.stop_reason || "unbekannt"})`, 502);
+    let search = Deno.env.get("WF_ASK_WEBSEARCH") !== "aus";
+    // Die Antwort kann in mehreren Teilen kommen: bei "pause_turn" (Websuche dauert) oder "max_tokens"
+    // wird weitergefragt, bis sie vollständig ist (höchstens 4 Aufrufe). Sonst wäre die Antwort abgeschnitten.
+    const parts: any[] = [];
+    let ad: any = null, webs = 0;
+    for (let runde = 0; runde < 4; runde++) {
+      const msgs = parts.length ? [...messages, { role: "assistant", content: parts }] : messages;
+      let ar = await call(search, msgs); ad = await ar.json();
+      if (!ar.ok && search && /web_search|tool/i.test(ad?.error?.message ?? "")) { search = false; ar = await call(false, msgs); ad = await ar.json(); }
+      if (!ar.ok) return out("fehler", null, ad?.error?.message || `Claude-Fehler ${ar.status}`, 502);
+      parts.push(...(ad.content ?? []));
+      webs += ad.usage?.server_tool_use?.web_search_requests ?? 0;
+      if (ad.stop_reason !== "pause_turn" && ad.stop_reason !== "max_tokens") break;
+    }
+    const answer = parts.filter((c: any) => c.type === "text").map((c: any) => c.text).join("").replace(/\n{3,}/g, "\n\n").trim();
+    if (!answer) return out("fehler", null, `Keine Antwort erhalten (${ad?.stop_reason || "unbekannt"})`, 502);
+    if (ad?.stop_reason === "max_tokens" || ad?.stop_reason === "pause_turn") return out("fehler", null, "Die Antwort war zu lang und wurde nicht vollständig geliefert", 502);
     await admin.from("wf_questions").insert({ user_id: user.id, card_id: cardId, question: frage, answer });
-    return out("ok", { answer, gespeichert: false, websuche: (ad.usage?.server_tool_use?.web_search_requests ?? 0) });
+    return out("ok", { answer, gespeichert: false, websuche: webs });
   } catch (e) {
     return out("fehler", null, String(e), 500);
   }

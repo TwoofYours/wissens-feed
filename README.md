@@ -90,3 +90,4 @@ Der Zustand jeder Quelle steht in `wf_sources` (`last_run_at`, `last_ok_at`, `la
 - App-Look wie die Sprachen-App: Kopfzeile mit blauem Quadrat und „Wissens-Feed“, ohne Trennstrich; Feed und Gemerkt als kleine Leiste unten rechts. Akzentfarbe Blau (#2563c9), jede private App hat ihre eigene Farbe (Absprache 02.01.2027).
 - Sprachen: Nur die App wird übersetzt, vorerst Deutsch und Englisch. Inhalte werden nicht übersetzt, sie bleiben in der Sprache der Quelle (Absprache 31.12.2026).
 - Keine Kachel im Portal: Das Portal ist für die Firmen-Apps, der Wissens-Feed ist privat (Absprache 31.12.2026). Der Link „‹ Portal“ oben links ist entfernt (Entscheidung 02.01.2027).
+- 2027-01-02: Rückfragen werden vollständig geholt: Bei „pause_turn“ (Websuche) oder „max_tokens“ fragt wf-ask nach, bis die Antwort fertig ist, Obergrenze 3000 Token je Aufruf. Vorher konnten Antworten mitten im Satz enden.
